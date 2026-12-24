@@ -128,6 +128,8 @@
 
 完整內容見[使用條款](LICENSE.md)。
 
+`eli5` 和 `ooda` 這兩個功能不是原創，是參考他人的公開工具與概念做的。詳見[來源說明](SOURCES.md)。
+
 <details>
 <summary>維護者：發新版</summary>
 
