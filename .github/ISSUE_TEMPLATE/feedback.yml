@@ -11,11 +11,12 @@ body:
     attributes:
       label: 你想說的是
       options:
+        - 想要的功能或角色
         - 遇到問題，做不下去
         - 可以用，但有地方難懂或不順
         - 討論出來的結果不合用
-        - 想要的功能或角色
         - 其他
+      default: 0
     validations:
       required: true
   - type: textarea
