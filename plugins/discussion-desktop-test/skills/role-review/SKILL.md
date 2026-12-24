@@ -1,9 +1,9 @@
 ---
 name: role-review
-description: 【桌面版實測用】只在使用者輸入 /discussion-desktop-test:role-review、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。角色審閱（/role-review）。需求文件已經寫好（PRD、PRD_v2、Spec、issue-resolve README、線上文件、工單皆可，不一定是 /discussion 產出的），請角色庫的各個角色（客戶、客服、工程、財務、行銷、業務、高階主管等）從自己的立場審閱：完整不完整、有沒有解決自己的問題、缺了哪些情境、有什麼建議，最後產出一份審閱報告交給 PM 決定要改哪些。由「主持 PM」擔任主持人。觸發詞：「/role-review」「角色審閱」「請角色審閱這份需求」「各角色 review 這份 PRD」「需求寫完了請大家看看」「幫我從各角色看這份文件有沒有漏」。做法還沒定、要請角色一起討論規劃時，用 /discussion；要先跟需求者本人收需求，用 /interview。
+description: 【方案圓桌】只在使用者輸入 /discussion-desktop-test:role-review、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。角色審閱（/role-review）。需求文件已經寫好（PRD、PRD_v2、Spec、issue-resolve README、線上文件、工單皆可，不一定是 /discussion 產出的），請角色庫的各個角色（客戶、客服、工程、財務、行銷、業務、高階主管等）從自己的立場審閱：完整不完整、有沒有解決自己的問題、缺了哪些情境、有什麼建議，最後產出一份審閱報告交給 PM 決定要改哪些。由「主持 PM」擔任主持人。觸發詞：「/role-review」「角色審閱」「請角色審閱這份需求」「各角色 review 這份 PRD」「需求寫完了請大家看看」「幫我從各角色看這份文件有沒有漏」。做法還沒定、要請角色一起討論規劃時，用 /discussion；要先跟需求者本人收需求，用 /interview。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

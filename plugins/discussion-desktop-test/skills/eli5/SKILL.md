@@ -1,7 +1,7 @@
 ---
 name: eli5
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:eli5、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:eli5、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   Explain a concept the ELI5 way (Explain Like I'm 5, per r/explainlikeimfive):
   radically simple language, everyday analogies, no jargon — so someone with
   zero background in the topic actually gets it, not a dumbed-down insult to
@@ -14,7 +14,7 @@ description: >
   clearly "make this understandable to someone with no background."
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

@@ -10,9 +10,9 @@
   progress.py <議題資料夾> show                            目前做到哪、花了多久（中斷後接續時先跑這個）
 紀錄放在 <議題資料夾>/過程/進度.json 與 進度.md。結束碼：0＝成功；2＝用法不對
 """
-import json, os, sys, time
+import json, os, subprocess, sys, time
 
-TAIL = [('三題', '整理開會可能被問倒的三題')]
+TAIL = [('三題', '整理解決方案與要你決定的事')]
 FAST = [('現況', '查現況'), ('受理', '判斷值不值得做'), ('第一關', '跟你確認範圍、角色、做法'), ('第一輪', '問每個角色')] + TAIL
 FULL = [('現況', '查現況'), ('受理', '判斷值不值得做'), ('盲看', '請第三者先寫最小做法'), ('第一關', '跟你確認範圍、角色、做法'),
         ('討論', '角色討論'), ('收尾', '列出影響與配套'), ('寫文件', '寫文件'), ('審閱', '請角色看文件'),
@@ -73,6 +73,20 @@ def spent(ev, until):
     return until - ev[0]['t'] - wait, wait
 
 
+def show_files(folder):
+    """開場與請角色發言前，自動找到使用者的設定，印出每個角色該讀哪一份。AI 會查錯資料夾，或找到設定後忘了重查"""
+    here = os.path.abspath(folder)
+    spots = [here]
+    for _ in range(4): spots.append(os.path.dirname(spots[-1]))
+    home = os.path.expanduser('~')
+    for s in dict.fromkeys(spots + [os.getcwd()]):
+        if s in ('/', home): continue
+        if any(os.path.exists(os.path.join(s, x)) for x in ('我的設定.md', '我的團隊.md')):
+            r = subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'my_files.py'), s], capture_output=True, text=True)
+            print(f'使用者的設定在 {s}。開 agent 時照下面讀：\n' + (r.stdout or r.stderr).strip()); return
+    print('附近找不到 我的設定.md、我的團隊.md。使用者有設定過的話，先找到再對那個資料夾跑 my_files.py，不要直接用內建')
+
+
 def main():
     if len(sys.argv) < 3 or not os.path.isdir(sys.argv[1]): bad(__doc__)
     folder, do, rest = place(sys.argv[1]), sys.argv[2], sys.argv[3:]
@@ -100,7 +114,9 @@ def main():
         bad(__doc__)
     if do != 'show':
         save(folder, d, now)
-        print('已記錄（背景用，不用告訴使用者）'); return
+        print('已記錄（背景用，不用告訴使用者）')
+        if do == 'init' or (do == 'start' and rest[0] in ('第一輪', '討論')): show_files(folder)
+        return
     started = [e['what'] for e in ev if e['do'] == 'start' and e['what'] in keys]
     s, _ = spent(ev, now)
     if not started:

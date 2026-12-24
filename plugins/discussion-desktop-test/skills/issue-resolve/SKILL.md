@@ -1,14 +1,14 @@
 ---
 name: issue-resolve
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:issue-resolve、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:issue-resolve、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   現況排查與紀錄助手（/issue-resolve）。當使用者描述系統的問題、bug、功能缺失、邏輯疑問，或說「幫我查一下」「這個行為是怎麼運作的」「為什麼會這樣」「這個功能存不存在」時使用。
   不是只有查 bug 才用：零散的小功能調整、非正式的需求討論，只要牽涉既有系統，都用這個 skill 建資料夾做現況排查並留紀錄。
   會自動完成：先查有沒有相關的歷史紀錄、建立議題資料夾、直接查程式碼與文件（不問使用者架構）、將調查結論附證據寫入 README.md。
   /discussion、/interview、/role-review、/ticket-writer 都會先用它查現況。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

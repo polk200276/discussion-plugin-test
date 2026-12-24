@@ -1,9 +1,9 @@
 ---
 name: team
-description: 【桌面版實測用】需求討論外掛的團隊設定。使用者輸入 /discussion-desktop-test:team、說「看測試外掛的團隊」「改這個角色」「加一個角色」「我們的客服不會這樣說」（在本外掛的討論裡），或由本外掛其他 skill 接續時使用。用點選的方式看、改、加、拿掉 AI 角色，不用改檔案。
+description: 【方案圓桌】團隊設定。使用者輸入 /discussion-desktop-test:team、說「看方案圓桌的團隊」「改這個角色」「加一個角色」「我們的客服不會這樣說」（在本外掛的討論裡），或由本外掛其他 skill 接續時使用。用點選的方式看、改、加、拿掉 AI 角色，不用改檔案。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

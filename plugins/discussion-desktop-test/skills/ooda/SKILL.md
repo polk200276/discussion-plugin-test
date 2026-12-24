@@ -1,14 +1,14 @@
 ---
 name: ooda
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:ooda、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:ooda、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   當使用者面對模糊、緊急或複雜情境需要結構化決策時使用。
   觸發詞：「OODA」、「/ooda」、「幫我分析一下」、「我有個問題想分析」、「幫我釐清這個狀況」、
   「這件事怎麼決策」、「事件處理」、「風險評估」、「策略規劃」、「情況很亂我要怎麼處理」。
   只要用戶描述了一個需要分析或決策的情境，即使沒有明確說「OODA」，也應主動觸發。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

@@ -1,7 +1,7 @@
 ---
 name: qc-testcase-writer
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:qc-testcase-writer、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:qc-testcase-writer、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   依據需求規格文件（PRD/規格文件）或工單（需求單／問題單）內容，產出完整的 QC 驗收測試用例。
   當使用者說「幫我寫測試用例」、「產生測試案例」、「寫 TC」、「幫我做驗收測試」、
   「補測試用例」、「還有哪些測試可能有闕漏」時觸發。
@@ -14,7 +14,7 @@ description: >
   交付前先問使用者要用 Artifact、寫入工單系統的測試案例、還是試算表。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

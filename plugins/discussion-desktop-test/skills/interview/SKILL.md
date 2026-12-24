@@ -1,9 +1,9 @@
 ---
 name: interview
-description: 【桌面版實測用】只在使用者輸入 /discussion-desktop-test:interview、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。需求訪談（/interview）。要從「先跟需求者本人收需求」開始規劃時使用：開本機收需求網頁讓需求者跟 PM 助理聊，自動產生需求者角色卡與驗證，用 /issue-resolve 建（或併入）議題資料夾、把去識別化的角色卡放進「需求者/」，做開場前檢查，再接到 /discussion（需求討論）讓需求者（代言）參與並驗收。觸發詞：「/interview」「需求訪談」「先跟需求者聊」「收需求」「用收需求結果」「需求者角色卡」「找需求者來談」。沒有需求者、直接討論方案時，用 /discussion 就好。
+description: 【方案圓桌】只在使用者輸入 /discussion-desktop-test:interview、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。需求訪談（/interview）。要從「先跟需求者本人收需求」開始規劃時使用：開本機收需求網頁讓需求者跟 PM 助理聊，自動產生需求者角色卡與驗證，用 /issue-resolve 建（或併入）議題資料夾、把去識別化的角色卡放進「需求者/」，做開場前檢查，再接到 /discussion（需求討論）讓需求者（代言）參與並驗收。觸發詞：「/interview」「需求訪談」「先跟需求者聊」「收需求」「用收需求結果」「需求者角色卡」「找需求者來談」。沒有需求者、直接討論方案時，用 /discussion 就好。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

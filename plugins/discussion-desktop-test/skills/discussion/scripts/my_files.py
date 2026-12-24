@@ -90,6 +90,9 @@ def main():
     folder, do, rest = os.path.abspath(sys.argv[1]), (sys.argv[2:3] or ['sync'])[0], sys.argv[3:]
     if do not in ('sync', 'team', 'copy', 'reset', 'builtin') or (do not in ('sync', 'team') and len(rest) != 1): print(__doc__); sys.exit(2)
     if folder.startswith(os.path.abspath(os.path.join(ROOT, '..', '..'))): print('設定資料夾不能是外掛自己的資料夾，更新時會不見'); sys.exit(2)
+    if do == 'sync' and not any(os.path.exists(os.path.join(folder, x)) for x in ('我的設定.md', '我的團隊.md', '我的資料')):
+        print(f'{folder} 裡沒有 我的設定.md，也沒有 我的團隊.md：這裡不是設定資料夾，不能當成「沒有改過」。先找到那兩個檔在哪裡，再用那個資料夾跑一次；真的都沒有，才是第一次使用')
+        sys.exit(1)
     mine, rp = os.path.join(folder, '我的資料'), os.path.join(folder, '我的資料', '來源紀錄.json')
     rec = json.loads(read(rp)) if os.path.exists(rp) else {'files': {}, 'roles': []}
     people, bad = team(folder), 0
@@ -134,7 +137,7 @@ def main():
         for f in sorted(os.listdir(mine)):
             if f.endswith('.md') and f not in listed and f not in off: lines.append((f[:-3], os.path.join(mine, f), f))
 
-    print('讀角色與範本時，下面這些用使用者的版本，不要讀外掛裡同名的；沒列到的用內建。' if lines else '使用者沒有改過的檔案，全部用內建。')
+    print('讀角色與範本時，下面這些用使用者的版本，不要讀外掛裡同名的（他說這一場要用內建的除外）；沒列到的用內建。' if lines else '使用者沒有改過的檔案，全部用內建。')
     news = []
     for role, p, name in lines:
         print(f'  - {role} → {p}')

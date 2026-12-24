@@ -91,7 +91,7 @@ def sections(md):
 
 
 def check_first(folder):
-    """先看這份.md：三題、待決定、下一步看哪份、AI 標示。格式見 references/ref_first_page.md"""
+    """先看這份.md：解決方案放最前面、待決定、三題、下一步看哪份、AI 標示。格式見 references/ref_first_page.md"""
     p = os.path.join(folder, '先看這份.md')
     if not os.path.exists(p):
         return ['沒有「先看這份.md」（使用者打開資料夾第一個要看的檔，格式見 ref_first_page.md）']
@@ -106,6 +106,16 @@ def check_first(folder):
         for k in ('誰會問', '為什麼會被問', '會前先確認', '現在能怎麼答'):
             if not re.search(re.escape(k) + r'[：:]\s*\S', b):
                 out.append(f'先看這份.md「{h[:20]}」沒有寫「{k}」')
+    names = [h for h, _ in secs]
+    sol = next((i for i, h in enumerate(names) if h.startswith('解決方案')), None)
+    if sol is None:
+        out.append('先看這份.md 沒有「解決方案」這一段（使用者要先看到方案，不是先看到問題）')
+    else:
+        if any('還要你決定' in h or '被問倒' in h for h in names[:sol]):
+            out.append('先看這份.md 的「解決方案」要放在最前面，在「還要你決定的」和「可能被問倒的」之前')
+        for k in ('怎麼做', '為什麼選它', '沒選的做法', '靠什麼成立'):
+            if not re.search(r'^[-*\s]*' + k + r'[*]*[：:][*]*[ \t]*[^\s<]', secs[sol][1], re.M):
+                out.append(f'先看這份.md「解決方案」沒有寫「{k}」')
     # 引用的原話要真的在紀錄裡（README 或會議紀錄），避免 AI 改寫後當成角色說的
     src = ''
     for root, _, files in os.walk(folder):

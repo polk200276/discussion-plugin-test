@@ -1,7 +1,7 @@
 ---
 name: wbs-ac-writer
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:wbs-ac-writer、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:wbs-ac-writer、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   依據規格文件（Spec）拆解工作項目（WBS）並訂出每個工作項目的允收準則（AC）。
   當使用者說「幫我拆 WBS」「工作分解」「拆解工作項目」「WBS + AC」「這個功能要拆哪些工單」、
   「排程要用的允收準則」時觸發。
@@ -11,7 +11,7 @@ description: >
   避免同一份驗收邏輯在 WBS+AC 與 QC 兩個 tab 各維護一份、改一邊漏改另一邊。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

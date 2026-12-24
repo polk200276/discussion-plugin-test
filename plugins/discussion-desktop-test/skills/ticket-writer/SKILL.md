@@ -1,7 +1,7 @@
 ---
 name: ticket-writer
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:ticket-writer、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:ticket-writer、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   把討論產出、PRD 或使用者描述轉成一張工程師看得懂的工單（問題單或需求單），寫進你們的工單系統
   （GitHub Issues、Jira、Linear、Azure DevOps 等，依公司設定），沒有工單系統時產出 Markdown。
   特別適合從 /discussion、/interview、PRD 這類討論產出轉成工單：工單只寫工程要做的事
@@ -13,7 +13,7 @@ description: >
   不論哪種類型，工單內容一律用業務語言描述，不寫程式碼、檔案路徑等工程細節，除非使用者明確要求。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。

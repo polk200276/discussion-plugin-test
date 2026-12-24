@@ -1,7 +1,7 @@
 ---
 name: prd-v2
 description: >
-  【桌面版實測用】只在使用者輸入 /discussion-desktop-test:prd-v2、明說「用測試外掛」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
+  【方案圓桌】只在使用者輸入 /discussion-desktop-test:prd-v2、明說「用方案圓桌」，或由本外掛的其他 skill 接續時使用；其他情況不要用。原說明如下。
   把「需求文件（PRD）」和「單檔 HTML prototype」合成一份左右分欄的互動網頁：左邊是畫面，右邊是文件，
   點文件裡的任何一項，左邊畫面會自動切到對應頁面／頁籤並標出位置；點左邊畫面也能跳回對應說明。
   適用於「調整既有畫面或欄位」的需求，目的是讓工程師在同一份檔案看文件與 prototype，不必兩份人工對照。
@@ -10,7 +10,7 @@ description: >
   全新功能、或只要純文字 PRD 時，改用 prd-writer；需求已經談清楚但還沒有 prototype 畫面，改用 prototype-writer 刻出畫面後再回來。
 ---
 
-> **外掛版說明（測試用，先讀這段）**
+> **外掛版說明（先讀這段）**
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。
