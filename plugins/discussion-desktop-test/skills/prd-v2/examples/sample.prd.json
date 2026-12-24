@@ -1,0 +1,329 @@
+{
+ "meta": {
+  "title": "建立訂單：加上公司發票（範例）",
+  "kicker": "PRD · 欄位調整",
+  "pageTitle": "建立訂單 PRD",
+  "labelSelector": ".field-label",
+  "containerSelector": ".form-field",
+  "ignore": ".tooltip",
+  "filterTags": [
+   "新增",
+   "僅調整",
+   "不變"
+  ],
+  "start": "f1"
+ },
+ "sections": [
+  {
+   "id": "goal",
+   "title": "目的",
+   "html": "<p>（虛構範例）現在建立訂單只能開個人發票。客戶需要公司發票時，要在訂單建立後另外通知財務改開，常常漏改或打錯統一編號。</p><h3>這次要做到</h3><ul><li><b>建立訂單時就能選公司發票</b>：選了公司才需要填統一編號。</li><li><b>送出前再確認一次</b>：避免送出後才發現發票類型選錯。</li></ul><p>發票開立的時間點本次不調整，沿用現有。</p>"
+  },
+  {
+   "id": "story",
+   "title": "User Story",
+   "html": "<table class=\"tbl\"><tr><th>角色</th><th>想要的事</th></tr><tr><td>門市人員</td><td>建立訂單時一次把發票資料填對，不用事後再補</td></tr><tr><td>財務</td><td>收到的訂單就帶有正確的發票類型與統一編號</td></tr></table>"
+  },
+  {
+   "id": "out",
+   "title": "不在本次範圍",
+   "html": "<ul><li>發票開立的時間點，沿用現有。</li><li>已經建立的訂單改發票類型。</li></ul>"
+  },
+  {
+   "id": "feat",
+   "title": "功能需求",
+   "html": "<h3>公司發票</h3><h4>現況與改動</h4><table class=\"tbl\"><tr><th>項目</th><th>現在</th><th>改成</th></tr><tr><td>發票類型</td><td>一律個人</td><td>可選個人或公司</td></tr><tr><td>送出</td><td>按了直接建立</td><td>先出現確認視窗</td></tr></table><h4>規格</h4><ol><li>發票類型預設為個人。</li><li>選公司時，統一編號必填，要是 8 碼數字；不符合時「送出」不能按。</li><li>從公司改回個人時，統一編號欄位收起來，不影響送出。</li><li>商品在送出時剛好賣完，訂單不建立，已填的資料保留。</li></ol><h4>規格與 prototype 互動</h4><p><button type=\"button\" class=\"locbtn\" data-a=\"f3:0\">發票類型</button> <button type=\"button\" class=\"locbtn\" data-a=\"f4:0\">統一編號</button> <button type=\"button\" class=\"locbtn\" data-a=\"f6:0\">確認視窗</button></p>"
+  },
+  {
+   "id": "sum",
+   "title": "欄位統計",
+   "type": "group-summary",
+   "of": "list"
+  },
+  {
+   "id": "list",
+   "title": "欄位清單",
+   "note": "點任何一項，左邊畫面會切到對應位置。",
+   "groups": [
+    {
+     "id": "g1",
+     "title": "建立訂單 ▸ 基本資料",
+     "items": [
+      {
+       "id": "f1",
+       "no": 1,
+       "title": "客戶名稱",
+       "tags": [
+        "不變"
+       ],
+       "meta": "必填",
+       "fields": [
+        [
+         "輸入方式",
+         "自由文字"
+        ],
+        [
+         "調整說明",
+         "沿用現有。"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "建立訂單",
+         "path": "建立訂單 ▸ 客戶名稱",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          }
+         ],
+         "target": {
+          "label": "客戶名稱*",
+          "within": "#page-form"
+         }
+        }
+       ]
+      },
+      {
+       "id": "f2",
+       "no": 2,
+       "title": "商品",
+       "tags": [
+        "不變"
+       ],
+       "meta": "必填",
+       "fields": [
+        [
+         "輸入方式",
+         "下拉：保溫杯／帆布袋"
+        ],
+        [
+         "調整說明",
+         "沿用現有。"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "建立訂單",
+         "path": "建立訂單 ▸ 商品",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          }
+         ],
+         "target": {
+          "label": "商品*",
+          "within": "#page-form"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "g2",
+     "title": "建立訂單 ▸ 發票資訊",
+     "items": [
+      {
+       "id": "f3",
+       "no": 3,
+       "title": "發票類型",
+       "tags": [
+        "新增"
+       ],
+       "meta": "必填",
+       "fields": [
+        [
+         "輸入方式",
+         "單選：個人／公司，預設個人"
+        ],
+        [
+         "規則",
+         "選公司才出現統一編號欄位。"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "建立訂單",
+         "path": "建立訂單 ▸ 發票類型",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          }
+         ],
+         "target": {
+          "label": "發票類型*",
+          "within": "#page-form"
+         }
+        }
+       ]
+      },
+      {
+       "id": "f4",
+       "no": 4,
+       "title": "統一編號",
+       "tags": [
+        "新增"
+       ],
+       "meta": "必填／發票類型＝公司 才顯示",
+       "fields": [
+        [
+         "輸入方式",
+         "8 碼數字"
+        ],
+        [
+         "畫面提示文字",
+         "請輸入 8 碼數字，送出後不能修改。",
+         "tip"
+        ],
+        [
+         "送出條件",
+         "不是 8 碼數字時，「送出」不能按。"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "建立訂單（先切到公司）",
+         "path": "建立訂單 ▸ 統一編號（發票類型＝公司）",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          },
+          {
+           "choose": {
+            "label": "發票類型*",
+            "option": "公司",
+            "within": "#page-form"
+           }
+          }
+         ],
+         "target": {
+          "label": "統一編號*",
+          "within": "#page-form"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "g3",
+     "title": "建立訂單 ▸ 送出",
+     "items": [
+      {
+       "id": "f5",
+       "no": 5,
+       "title": "送出按鈕",
+       "tags": [
+        "僅調整"
+       ],
+       "meta": "必填都填了才能按",
+       "fields": [
+        [
+         "操作",
+         "原本按了直接建立，改成先開確認視窗。"
+        ],
+        [
+         "送出條件",
+         "客戶名稱、商品、發票類型（選公司時加上統一編號）都填好。"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "建立訂單",
+         "path": "建立訂單 ▸ 送出",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          }
+         ],
+         "target": "#btn-send"
+        }
+       ]
+      },
+      {
+       "id": "f6",
+       "no": 6,
+       "title": "確認視窗",
+       "tags": [
+        "新增"
+       ],
+       "meta": "按「送出」後出現",
+       "fields": [
+        [
+         "顯示內容",
+         "要建立這張訂單嗎？發票類型：（所選類型）。建立後不能修改發票類型。",
+         "tip"
+        ],
+        [
+         "按鈕",
+         "取消：關閉視窗，已填的資料保留。確認：建立訂單。"
+        ],
+        [
+         "結果",
+         "成功：回到訂單列表，新訂單在第一筆，出現「訂單已建立。」。商品賣完：留在原頁，出現「商品剛好賣完了，請換一個商品再送出。」"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "確認視窗",
+         "path": "建立訂單 ▸ 確認視窗",
+         "steps": [
+          {
+           "js": "showPage('form')"
+          },
+          {
+           "js": "openConfirm()"
+          }
+         ],
+         "target": "#dlg .dialog"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "g4",
+     "title": "訂單列表",
+     "items": [
+      {
+       "id": "f7",
+       "no": 7,
+       "title": "發票類型欄",
+       "tags": [
+        "新增"
+       ],
+       "meta": "唯讀",
+       "fields": [
+        [
+         "位置",
+         "列表最後一欄"
+        ],
+        [
+         "顯示內容",
+         "個人／公司"
+        ]
+       ],
+       "anchors": [
+        {
+         "name": "訂單列表",
+         "path": "訂單列表 ▸ 發票類型",
+         "steps": [
+          {
+           "js": "showPage('list')"
+          }
+         ],
+         "target": "[data-col=invoice]"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ac",
+   "title": "允收準則",
+   "html": "<ul class=\"check\"><li>發票類型選「公司」才會看到統一編號欄位，選「個人」就看不到。</li><li>統一編號沒填滿 8 碼數字時，不能送出。</li><li>按「送出」會先出現確認視窗，按「取消」回到原畫面，資料還在。</li></ul>"
+  }
+ ]
+}

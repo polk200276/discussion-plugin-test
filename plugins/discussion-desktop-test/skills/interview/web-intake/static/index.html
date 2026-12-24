@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需求收集</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--muted:#6b7280;--line:#e3e6eb;--pm:#eef2f7;--me:#1f5fbf;--meink:#fff;--accent:#1f5fbf;--warn:#9a5b00}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1c2027;--ink:#e6e8ec;--muted:#9aa3af;--line:#2c323b;--pm:#252b34;--me:#3b7be0;--meink:#fff;--accent:#5b95ec;--warn:#e0a84a}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column}
+header{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:12px}
+header b{font-size:17px}
+header button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+main{flex:1;overflow:auto;padding:20px 16px}
+.wrap{max-width:760px;margin:0 auto}
+.start{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin-top:6vh}
+.start h1{font-size:22px;margin:0 0 6px}
+.start p{color:var(--muted);margin:0 0 18px}
+label{display:block;font-size:14px;margin:14px 0 6px;color:var(--muted)}
+select,input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.note{font-size:13px;color:var(--warn);margin-top:14px}
+.btn{margin-top:18px;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{display:flex;margin:12px 0}
+.msg>div{max-width:85%;min-width:0}
+.msg .b{display:inline-block;max-width:100%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
+.msg.pm .b{background:var(--pm);border-top-left-radius:4px}
+.msg.requester{justify-content:flex-end}
+.msg.requester .b{background:var(--me);color:var(--meink);border-top-right-radius:4px}
+.who{font-size:12px;color:var(--muted);margin:0 4px 2px}
+.typing .b{color:var(--muted)}
+.end{text-align:center;color:var(--muted);font-size:14px;margin:20px 0}
+footer{border-top:1px solid var(--line);background:var(--panel);padding:12px 16px}
+footer .wrap{display:flex;gap:10px;align-items:flex-end}
+footer textarea{resize:none;min-height:46px;max-height:180px}
+footer .btn{margin:0;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px;max-width:85%}
+.opts button{border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:999px;padding:6px 14px;font:inherit;font-size:15px;line-height:1.4;cursor:pointer;text-align:left}
+.opts button:hover{background:var(--pm)}
+.opts button.other{border-style:dashed;color:var(--muted);border-color:var(--line)}
+.opts button:disabled{opacity:.5;cursor:default}
+.b img{display:block;max-width:240px;max-height:240px;border-radius:8px;margin-top:6px;cursor:zoom-in;background:#fff}
+.b img:first-child{margin-top:0}
+.attach{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;width:46px;height:46px;font-size:20px;cursor:pointer;flex:none}
+.attach:hover{color:var(--accent);border-color:var(--accent)}
+.pending{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pending:empty{display:none}
+.pending .th{position:relative}
+.pending img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.pending .th button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:13px;line-height:22px;padding:0;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+footer .wrap.sub{display:block}
+body.drag main{outline:3px dashed var(--accent);outline-offset:-10px}
+.mic{border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:10px;height:46px;padding:0 14px;font:inherit;font-size:15px;cursor:pointer;flex:none;white-space:nowrap}
+.mic.rec{background:#c0392b;border-color:#c0392b;color:#fff;animation:pulse 1.2s infinite}
+.mic:disabled{opacity:.6;cursor:default;animation:none}
+@keyframes pulse{50%{opacity:.75}}
+.speak{border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 4px;margin-left:4px}
+.speak:hover{color:var(--accent)}
+header .on{color:var(--accent);border-color:var(--accent)}
+header .tools{display:flex;gap:8px}
+.err{color:#c0392b;font-size:13px;margin-top:6px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><b>需求收集</b><span class="tools"><button type="button" id="vbtn" class="hide" aria-pressed="false">🔈 語音模式：關</button><button type="button" id="reset" class="hide">重新開始</button></span></header>
+<main id="main"><div class="wrap">
+  <section class="start" id="start">
+    <h1>想提一個需求？</h1>
+    <p>PM 助理會用文字跟你聊幾分鐘，把需求了解清楚。對話內容會由 AI 協助整理，PM 團隊會看整理結果和完整對話來評估。大約 20～25 分鐘。</p>
+    <label for="bu">你的單位</label>
+    <input id="bu" maxlength="20" autocomplete="off">
+    <label for="dept">部門與職務（例：行銷企劃、客服、財務會計）</label>
+    <input id="dept" maxlength="40" autocomplete="off">
+    <div class="note">請不要輸入姓名、電話、email 或客戶個資。對話中可以附截圖補充說明，附圖前也請先把這些資料遮掉。</div>
+    <button class="btn" id="go" type="button">開始</button>
+    <div class="err" id="err1"></div>
+  </section>
+  <section id="chat" class="hide"></section>
+</div></main>
+<footer id="bar" class="hide"><div class="wrap sub"><div class="pending" id="pending"></div></div><div class="wrap">
+  <button class="attach" id="attach" type="button" title="附加圖片" aria-label="附加圖片">📎</button>
+  <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple class="hide">
+  <button class="mic hide" id="mic" type="button">🎙 按我說話</button>
+  <textarea id="t" rows="1" placeholder="輸入回覆，Enter 送出，Shift+Enter 換行"></textarea>
+  <button class="btn" id="send" type="button">送出</button>
+</div><div class="wrap sub"><div class="hint">可以按 📎、直接貼上截圖或拖曳圖片，一次最多 3 張；附圖前請先遮掉姓名、電話等個資。</div><div class="err" id="err2"></div></div></footer>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY='intake_session', sid=null, busy=false;
+  function store(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}
+  function stored(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  var AK=new URLSearchParams(location.search).get('k')||'';  // --lan 通行碼（原本跟 localStorage 的 KEY 撞名）
+  function post(url,data){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Key':AK},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'錯誤');return j})})}
+  function bubble(role,text,extra,imgs){
+    var d=document.createElement('div');d.className='msg '+role+(extra?' '+extra:'');
+    var w=document.createElement('div');
+    if(role==='pm'){var who=document.createElement('div');who.className='who';who.textContent='PM 助理';w.appendChild(who)}
+    var b=document.createElement('div');b.className='b';
+    (imgs||[]).forEach(function(src){
+      var im=document.createElement('img');im.alt='附圖';im.src=src;
+      im.onclick=function(){if(src.indexOf('data:')!==0)window.open(src,'_blank')};b.appendChild(im);
+    });
+    if(text){var tx=document.createElement('div');tx.textContent=text;b.appendChild(tx)}
+    w.appendChild(b);d.appendChild(w);
+    $('chat').appendChild(d);$('main').scrollTop=$('main').scrollHeight;return d;
+  }
+  function render(s){
+    sid=s.id;store(sid);$('chat').innerHTML='';
+    voiceAvail=!!s.voice;
+    s.messages.forEach(function(m,i){
+      var d=bubble(m.role,m.text,null,(m.images||[]).map(function(u){return AK?u+'&k='+encodeURIComponent(AK):u}));
+      if(voiceAvail&&m.role==='pm'){
+        var sp=document.createElement('button');sp.type='button';sp.className='speak';sp.textContent='🔊';
+        sp.title='念給我聽';sp.setAttribute('aria-label','念這則訊息');
+        sp.onclick=function(){cancelListening();playMsg(i,voiceOn?startListening:null)};
+        d.querySelector('.who').appendChild(sp);
+      }
+    });
+    var lastIdx=s.messages.length-1;
+    lastPm=s.messages[lastIdx].role==='pm'?lastIdx:-1;
+    var shouldPlay=autoplay&&voiceOn&&lastPm>=0, endNow=s.done;
+    autoplay=false;
+    voiceUI(s.done);
+    $('start').classList.add('hide');$('chat').classList.remove('hide');$('reset').classList.remove('hide');
+    if(s.done){$('bar').classList.add('hide');var e=document.createElement('div');e.className='end';e.textContent='對話已結束，謝謝你。';$('chat').appendChild(e)}
+    else{$('bar').classList.remove('hide');renderOptions(s.options||[]);if(!(s.options||[]).length&&!voiceOn)$('t').focus()}
+    $('main').scrollTop=$('main').scrollHeight;
+    if(shouldPlay)playMsg(lastPm,endNow?null:startListening);  // 念完自動開始聽
+  }
+  // 選項：點了直接送出；「其他」把游標移到輸入框，自己寫
+  function renderOptions(opts){
+    if(!opts.length)return;
+    var box=document.createElement('div');box.className='opts';box.id='opts';
+    opts.forEach(function(o){
+      var b=document.createElement('button');b.type='button';b.textContent=o;
+      b.onclick=function(){send(o,'option')};box.appendChild(b);
+    });
+    var other=document.createElement('button');other.type='button';other.className='other';other.textContent='其他（自己說）';
+    other.onclick=function(){$('t').placeholder='請直接輸入你的想法，Enter 送出';$('t').focus()};
+    box.appendChild(other);
+    $('chat').appendChild(box);
+  }
+  $('go').onclick=function(){
+    var bu=$('bu').value,dept=$('dept').value.trim();
+    if(!bu||!dept){$('err1').textContent='請填寫單位與部門／職務';return}
+    $('go').disabled=true;$('err1').textContent='';
+    post('/api/start',{bu:bu,dept:dept}).then(render).catch(function(e){$('err1').textContent=e.message}).finally(function(){$('go').disabled=false});
+  };
+  // ---- 語音模式：像講電話一樣，不用按按鈕 ----
+  // PM 念完 → 自動開始聽 → 偵測到你說話、停頓約 1 秒 → 送到這台電腦轉文字→ 自動送出
+  // PM 的回覆依句子分段念（神經網路聲音），第一段先念，後面邊念邊產生
+  var voiceAvail=false, voiceOn=false, autoplay=false, lastPm=-1;
+  var player=null, playToken=0, stream=null, actx=null, analyser=null, rec=null, listenTimer=null, listening=false;
+  try{voiceOn=localStorage.getItem('intake_voice')==='1'}catch(e){}
+  var MIC_TEXT={idle:'🎙 按我說話',speaking:'🔊 PM 說話中，按我插話',listening:'👂 聆聽中，說完停一下就送出',
+                hearing:'👂 有聽到，停一下就送出',busy:'⏳ 處理中…'};
+  function micState(st){
+    var b=$('mic');b.dataset.st=st;b.textContent=MIC_TEXT[st];b.disabled=st==='busy';
+    b.classList.toggle('rec',st==='listening'||st==='hearing');
+  }
+  function voiceUI(done){
+    $('vbtn').classList.toggle('hide',!voiceAvail);
+    $('vbtn').textContent=voiceOn?'🔊 語音模式：開':'🔈 語音模式：關';
+    $('vbtn').classList.toggle('on',voiceOn);$('vbtn').setAttribute('aria-pressed',voiceOn?'true':'false');
+    $('mic').classList.toggle('hide',!(voiceAvail&&voiceOn&&!done));
+    if(!$('mic').dataset.st)micState('idle');
+  }
+  function ttsPart(i,k){
+    var u='/api/tts?id='+encodeURIComponent(sid)+'&n='+i+'&part='+k+(AK?'&k='+encodeURIComponent(AK):'');
+    return fetch(u).then(function(r){
+      if(!r.ok)throw new Error('念不出來');
+      var n=+r.headers.get('X-Parts')||1;
+      return r.blob().then(function(b){return {url:URL.createObjectURL(b),parts:n}});
+    });
+  }
+  function stopAudio(){playToken++;if(player){player.pause();player=null}}
+  function playMsg(i,then){
+    stopAudio();var my=playToken;micState('speaking');
+    var next=ttsPart(i,0);
+    (function step(k){
+      next.then(function(p){
+        if(my!==playToken)return;
+        if(k+1<p.parts)next=ttsPart(i,k+1);  // 這段在念的時候，先把下一段做好
+        player=new Audio(p.url);
+        player.onended=function(){
+          URL.revokeObjectURL(p.url);if(my!==playToken)return;
+          if(k+1<p.parts)step(k+1);else{player=null;micState('idle');if(then)then()}
+        };
+        player.play().catch(function(){if(my===playToken){micState('idle')}});
+      }).catch(function(){if(my===playToken){micState('idle');if(then)then()}});
+    })(0);
+  }
+  function ensureMic(){
+    if(stream)return Promise.resolve(stream);
+    if(!navigator.mediaDevices||!window.MediaRecorder||!window.isSecureContext)
+      return Promise.reject(new Error('這個網址沒辦法使用麥克風（瀏覽器只在本機或 https 網址開放），請改用打字；PM 的回覆仍會念出來'));
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(st){
+      stream=st;actx=new (window.AudioContext||window.webkitAudioContext)();
+      analyser=actx.createAnalyser();analyser.fftSize=1024;actx.createMediaStreamSource(st).connect(analyser);
+      return st;
+    },function(){throw new Error('沒有拿到麥克風權限，請在瀏覽器網址列允許麥克風，或改用打字')});
+  }
+  function releaseMic(){
+    cancelListening();
+    if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+    if(actx){actx.close();actx=null;analyser=null}
+  }
+  function level(){
+    var a=new Float32Array(analyser.fftSize),s=0;analyser.getFloatTimeDomainData(a);
+    for(var i=0;i<a.length;i++)s+=a[i]*a[i];
+    return Math.sqrt(s/a.length);
+  }
+  function cancelListening(){if(rec&&rec._cancel)rec._cancel()}
+  function startListening(){
+    if(!voiceOn||busy||listening||$('bar').classList.contains('hide'))return;
+    ensureMic().then(function(){
+      if(listening||busy)return;
+      if(actx.state==='suspended')actx.resume();
+      listening=true;$('err2').textContent='';
+      var chunks=[],t0=Date.now(),floor=0,nf=0,speechMs=0,silenceMs=0,heard=false,discard=false,r=new MediaRecorder(stream);
+      rec=r;
+      r.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+      r._cancel=function(){discard=true;if(r.state!=='inactive')r.stop()};
+      r.onstop=function(){
+        clearInterval(listenTimer);listening=false;if(rec===r)rec=null;
+        if(discard||!heard){micState('idle');return}
+        micState('busy');
+        var fr=new FileReader();
+        fr.onload=function(){
+          post('/api/stt',{id:sid,audio:fr.result}).then(function(j){
+            if(!j.text){micState('idle');$('err2').textContent='沒聽清楚，請再說一次';startListening();return}
+            send(j.text,'voice');
+          }).catch(function(e){micState('idle');$('err2').textContent=e.message});
+        };
+        fr.readAsDataURL(new Blob(chunks,{type:r.mimeType||'audio/webm'}));
+      };
+      r.start(250);micState('listening');
+      listenTimer=setInterval(function(){
+        var v=level(),el=Date.now()-t0;
+        if(el<300){floor+=v;nf++;return}               // 前 0.3 秒量環境音
+        var th=Math.min(Math.max(floor/Math.max(nf,1)*2.5,0.012),0.05);
+        if(v>th){speechMs+=50;silenceMs=0;if(speechMs>=200&&!heard){heard=true;micState('hearing')}}
+        else if(heard){silenceMs+=50;if(silenceMs>=1100&&r.state!=='inactive')r.stop()}  // 停頓 1.1 秒＝說完
+        else speechMs=Math.max(0,speechMs-25);
+        if(!heard&&el>20000){r._cancel();$('err2').textContent='一陣子沒聽到聲音；要說話時按「🎙 按我說話」'}
+        if(el>110000&&r.state!=='inactive')r.stop();
+      },50);
+    }).catch(function(e){micState('idle');$('err2').textContent=e.message});
+  }
+  $('mic').onclick=function(){
+    var st=$('mic').dataset.st;
+    if(st==='speaking'){stopAudio();micState('idle');startListening()}   // 插話
+    else if(st==='hearing'){if(rec&&rec.state!=='inactive')rec.stop()} // 說完了，立刻送
+    else if(st==='listening')cancelListening();                        // 不想說了
+    else if(st==='idle')startListening();
+  };
+  $('vbtn').onclick=function(){
+    voiceOn=!voiceOn;try{localStorage.setItem('intake_voice',voiceOn?'1':'0')}catch(e){}
+    var done=$('bar').classList.contains('hide');
+    voiceUI(done);
+    if(voiceOn){
+      ensureMic().catch(function(e){$('err2').textContent=e.message});
+      if(lastPm>=0)playMsg(lastPm,done?null:startListening);
+    }else{stopAudio();releaseMic();micState('idle')}
+  };
+  $('t').addEventListener('input',function(){if(listening)cancelListening()});
+
+  // ---- 附圖：📎、貼上、拖曳；先在瀏覽器縮圖（最長邊 1600px），減少上傳量 ----
+  var MAXN=3, pend=[];
+  function showPending(){
+    var box=$('pending');box.innerHTML='';
+    pend.forEach(function(u,i){
+      var th=document.createElement('div');th.className='th';
+      var im=document.createElement('img');im.src=u;im.alt='待送出的圖片';th.appendChild(im);
+      var x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','移除這張圖');
+      x.onclick=function(){pend.splice(i,1);showPending()};th.appendChild(x);box.appendChild(th);
+    });
+  }
+  function shrink(file){
+    return new Promise(function(ok,bad){
+      var r=new FileReader();r.onerror=function(){bad(new Error('讀不到這張圖'))};
+      r.onload=function(){
+        var src=r.result;
+        if(file.type==='image/gif'||(file.size<1.5e6&&file.type!=='image/webp')){
+          var probe=new Image();probe.onload=function(){if(Math.max(probe.width,probe.height)<=1600)ok(src);else draw(probe)};probe.onerror=function(){bad(new Error('讀不到這張圖'))};probe.src=src;return;
+        }
+        var im=new Image();im.onload=function(){draw(im)};im.onerror=function(){bad(new Error('讀不到這張圖'))};im.src=src;
+      };
+      function draw(im){
+        var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+        c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+        ok(c.toDataURL('image/jpeg',0.85));
+      }
+      r.readAsDataURL(file);
+    });
+  }
+  function addFiles(list){
+    $('err2').textContent='';
+    var files=[].filter.call(list||[],function(f){return /^image\/(png|jpeg|webp|gif)$/.test(f.type)});
+    if(!files.length){if(list&&list.length)$('err2').textContent='只能附 PNG、JPG、WEBP、GIF 圖片';return}
+    if(pend.length+files.length>MAXN){$('err2').textContent='一次最多附 '+MAXN+' 張圖';files=files.slice(0,MAXN-pend.length)}
+    files.forEach(function(f){shrink(f).then(function(u){if(pend.length<MAXN){pend.push(u);showPending()}}).catch(function(e){$('err2').textContent=e.message})});
+  }
+  $('attach').onclick=function(){$('file').click()};
+  $('file').onchange=function(){addFiles(this.files);this.value=''};
+  $('t').addEventListener('paste',function(e){
+    var fs=[].map.call((e.clipboardData&&e.clipboardData.items)||[],function(it){return it.kind==='file'?it.getAsFile():null}).filter(Boolean);
+    if(fs.length){e.preventDefault();addFiles(fs)}
+  });
+  var dragN=0;
+  document.addEventListener('dragenter',function(e){if(sid&&!$('bar').classList.contains('hide')){dragN++;document.body.classList.add('drag')}});
+  document.addEventListener('dragleave',function(){if(--dragN<=0){dragN=0;document.body.classList.remove('drag')}});
+  document.addEventListener('dragover',function(e){e.preventDefault()});
+  document.addEventListener('drop',function(e){e.preventDefault();dragN=0;document.body.classList.remove('drag');if(sid&&!$('bar').classList.contains('hide'))addFiles(e.dataTransfer.files)});
+
+  function send(picked,via){
+    var typed=typeof picked!=='string';
+    var text=typed?$('t').value.trim():picked, imgs=pend.slice();
+    if((!text&&!imgs.length)||busy)return;
+    cancelListening();stopAudio();if(voiceOn)micState('busy');
+    busy=true;$('send').disabled=true;$('err2').textContent='';
+    var opts=$('opts');if(opts)opts.classList.add('hide');
+    bubble('requester',text,null,imgs);if(typed){$('t').value='';grow()}
+    pend=[];showPending();
+    $('t').placeholder='輸入回覆，Enter 送出，Shift+Enter 換行';
+    var typing=bubble('pm',imgs.length?'正在看圖片…':'正在輸入…','typing');
+    post('/api/send',{id:sid,text:text,via:typed?'typed':via,images:imgs,voice_mode:voiceOn}).then(function(s){autoplay=true;render(s)}).catch(function(e){
+      typing.remove();if(voiceOn)micState('idle');
+      $('chat').lastChild&&$('chat').lastChild.classList.contains('requester')&&$('chat').lastChild.remove();
+      if(opts)opts.classList.remove('hide');
+      pend=imgs;showPending();
+      if(typed||via==='voice'){$('err2').textContent=e.message+'（你剛剛的內容已放在輸入框，可以修改後再送）';$('t').value=text;grow()}
+      else $('err2').textContent=e.message+'（請再點一次選項）';
+    }).finally(function(){busy=false;$('send').disabled=false});
+  }
+  $('send').onclick=function(){send()};
+  $('t').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();send()}});
+  function grow(){var t=$('t');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,180)+'px'}
+  $('t').addEventListener('input',grow);
+  $('reset').onclick=function(){if(!confirm('要結束這次對話、重新開始嗎？'))return;store(null);location.reload()};
+  var old=stored();
+  if(old){fetch('/api/session?id='+encodeURIComponent(old),{headers:{'X-Key':AK}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(render).catch(function(){store(null)})}
+})();
+</script>
+</body>
+</html>

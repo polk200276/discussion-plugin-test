@@ -1,0 +1,12 @@
+{
+  "name": "discussion-test",
+  "owner": { "name": "polk200276" },
+  "description": "需求討論外掛的測試版，只給自己用",
+  "plugins": [
+    {
+      "name": "discussion-desktop-test",
+      "source": "./plugins/discussion-desktop-test",
+      "description": "開會前讓 AI 角色先挑毛病，告訴你可能被問倒的三題"
+    }
+  ]
+}

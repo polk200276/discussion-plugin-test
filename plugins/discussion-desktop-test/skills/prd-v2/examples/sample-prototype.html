@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建立訂單（範例畫面）</title>
+<style>
+:root{--bg:#f4f6f8;--card:#ffffff;--ink:#1f2933;--mut:#64707d;--line:#d5dbe1;--main:#2f6f73;--main-soft:#e3f0f0;--danger:#b3392f;--shade:rgba(20,30,40,.45);--fs:15px;--fs-s:13px;--fs-l:20px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;font-size:var(--fs);line-height:1.6}
+.app{background:var(--bg);min-height:100%}
+.top{background:var(--main);color:var(--card);padding:12px 24px;font-weight:700}
+.page{max-width:720px;margin:0 auto;padding:24px}
+h1{font-size:var(--fs-l);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:20px}
+.form-field{margin-bottom:16px}
+.field-label{display:block;font-weight:600;margin-bottom:4px}
+.req{color:var(--danger)}
+.tip{color:var(--mut);font-size:var(--fs-s);margin-top:4px}
+input[type=text],select{width:100%;height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;background:var(--card);color:var(--ink)}
+.opts label{margin-right:18px}
+.btns{display:flex;justify-content:flex-end;gap:12px}
+button.b{height:38px;min-width:100px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+button.b.main{background:var(--main);border-color:var(--main);color:var(--card)}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+.modal-overlay{position:fixed;inset:0;background:var(--shade);display:flex;align-items:center;justify-content:center;z-index:100}
+.dialog{background:var(--card);border-radius:10px;padding:20px;width:min(420px,90%)}
+.toast{position:fixed;top:16px;right:16px;background:var(--main);color:var(--card);padding:10px 16px;border-radius:8px;z-index:300}
+.proto-ctl{background:#fff4c2;border-bottom:2px dashed #b98900;padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#4a3a00}
+.proto-ctl b{background:#4a3a00;color:#fff4c2;border-radius:4px;padding:2px 8px}
+</style>
+</head>
+<body>
+<div class="proto-ctl"><b>原型控制列・非站台畫面</b>
+  <label>下次送出：<select id="proto-result" style="width:auto;height:28px"><option value="ok">成功</option><option value="stock">商品剛好賣完</option></select></label>
+  <button type="button" onclick="resetDemo()">重置示範資料</button></div>
+<div class="app">
+  <div class="top">範例商店後台</div>
+  <div class="page" id="page-list">
+    <h1>訂單列表</h1>
+    <div class="card"><table><thead><tr><th>訂單</th><th>客戶</th><th data-col="invoice">發票類型</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="btns"><button type="button" class="b main" id="btn-new" onclick="showPage('form')">建立訂單</button></div>
+  </div>
+  <div class="page" id="page-form" hidden>
+    <h1>建立訂單</h1>
+    <div class="card" id="card-basic">
+      <div class="form-field"><label class="field-label" for="name">客戶名稱<span class="req">*</span></label><input type="text" id="name" oninput="check()"></div>
+      <div class="form-field"><label class="field-label" for="item">商品<span class="req">*</span></label><select id="item" onchange="check()"><option value="">請選擇</option><option>保溫杯</option><option>帆布袋</option></select></div>
+    </div>
+    <div class="card" id="card-invoice">
+      <div class="form-field opts"><div class="field-label">發票類型<span class="req">*</span></div><label><input type="radio" name="inv" value="個人" checked onchange="check()"> 個人</label><label><input type="radio" name="inv" value="公司" onchange="check()"> 公司</label></div>
+      <div class="form-field" id="f-tax" hidden><label class="field-label" for="tax">統一編號<span class="req">*</span></label><input type="text" id="tax" maxlength="8" oninput="check()"><div class="tip">請輸入 8 碼數字，送出後不能修改。</div></div>
+    </div>
+    <div class="btns"><button type="button" class="b" onclick="showPage('list')">取消</button><button type="button" class="b main" id="btn-send" disabled onclick="openConfirm()">送出</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="dlg" hidden><div class="dialog" role="dialog" aria-modal="true" aria-label="確認建立訂單"><p id="dlg-text"></p><div class="btns"><button type="button" class="b" onclick="closeConfirm()">取消</button><button type="button" class="b main" id="btn-ok" onclick="send()">確認</button></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+var START=[['A001','客戶甲','個人'],['A002','客戶乙','公司']],rows;
+function $(i){return document.getElementById(i)}
+function inv(){return document.querySelector('input[name=inv]:checked').value}
+function draw(){$('rows').innerHTML='';rows.forEach(function(r){var tr=document.createElement('tr');r.forEach(function(c){var td=document.createElement('td');td.textContent=c;tr.appendChild(td)});$('rows').appendChild(tr)})}
+function showPage(p){closeConfirm();$('page-list').hidden=p!=='list';$('page-form').hidden=p!=='form';check()}
+function check(){var co=inv()==='公司';$('f-tax').hidden=!co;$('btn-send').disabled=!($('name').value.trim()&&$('item').value&&(!co||/^\d{8}$/.test($('tax').value)))}
+function openConfirm(){$('dlg-text').textContent='要建立這張訂單嗎？發票類型：'+inv()+'。建立後不能修改發票類型。';$('dlg').hidden=false}
+function closeConfirm(){$('dlg').hidden=true}
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true},3000)}
+function send(){closeConfirm();if($('proto-result').value==='stock'){toast('商品剛好賣完了，請換一個商品再送出。');return}
+  rows.unshift(['A'+String(rows.length+1).padStart(3,'0'),$('name').value.trim(),inv()]);draw();clearForm();showPage('list');toast('訂單已建立。')}
+function clearForm(){$('name').value='';$('item').value='';$('tax').value='';document.querySelector('input[name=inv][value=個人]').checked=true}
+function resetDemo(){rows=START.map(function(r){return r.slice()});clearForm();$('proto-result').value='ok';draw();showPage('list')}
+resetDemo();
+</script>
+</body>
+</html>

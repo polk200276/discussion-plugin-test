@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""在背景記進度與時間。時間由程式取，不由 AI 填；只有 show 會印出目前做到哪。
+
+  progress.py <議題資料夾> init --level fast|small|full   開始（升級流程時再跑一次，舊紀錄會留著）
+  progress.py <議題資料夾> start <步驟>                    開始一步
+  progress.py <議題資料夾> say "<正在問誰>"                同一步裡的小進度，例：第 2 輪，正在問：資深客服（第 1 位，共 3 位）
+  progress.py <議題資料夾> done <步驟>                     結束一步
+  progress.py <議題資料夾> ask "<問了什麼>"                停下來等使用者（等待時間不算進花費時間）
+  progress.py <議題資料夾> answered                        使用者回答了
+  progress.py <議題資料夾> show                            目前做到哪、花了多久（中斷後接續時先跑這個）
+結束碼：0＝成功；2＝用法不對
+"""
+import json, os, sys, time
+
+TAIL = [('三題', '整理開會可能被問倒的三題')]
+FAST = [('現況', '查現況'), ('受理', '判斷值不值得做'), ('第一關', '跟你確認範圍、角色、做法'), ('第一輪', '問每個角色')] + TAIL
+FULL = [('現況', '查現況'), ('受理', '判斷值不值得做'), ('盲看', '請第三者先寫最小做法'), ('第一關', '跟你確認範圍、角色、做法'),
+        ('討論', '角色討論'), ('收尾', '列出影響與配套'), ('寫文件', '寫文件'), ('審閱', '請角色看文件'),
+        ('稽核', '第三者逐條檢查'), ('檢查', '跑檢查腳本')] + TAIL + [('簽核', '請你做最後決定')]
+LEVELS = {'fast': FAST, 'small': FULL, 'full': FULL}
+
+
+def bad(msg):
+    print(msg); sys.exit(2)
+
+
+def stamp(t):
+    return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))
+
+
+def spent(ev, until):
+    """從第一筆到現在，扣掉等使用者的時間（秒）。"""
+    if not ev: return 0, 0
+    wait, since = 0, None
+    for e in ev:
+        if e['do'] == 'ask' and since is None: since = e['t']
+        elif e['do'] != 'ask' and since is not None: wait += e['t'] - since; since = None
+    if since is not None: wait += until - since
+    return until - ev[0]['t'] - wait, wait
+
+
+def main():
+    if len(sys.argv) < 3 or not os.path.isdir(sys.argv[1]): bad(__doc__)
+    folder, do, rest = sys.argv[1], sys.argv[2], sys.argv[3:]
+    path = os.path.join(folder, '進度.json')
+    d = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'level': None, 'events': []}
+    ev, now = d['events'], time.time()
+    if do == 'init':
+        lv = rest[1] if len(rest) == 2 and rest[0] == '--level' else ''
+        if lv not in LEVELS: bad('init 要帶 --level fast、small 或 full')
+        d['level'] = lv; ev.append({'t': now, 'do': 'init', 'what': lv})
+    elif not d['level']:
+        bad('還沒 init')
+    steps = LEVELS[d['level']]; keys = [k for k, _ in steps]
+    if do in ('start', 'done'):
+        if not rest or rest[0] not in keys: bad('步驟只能是：' + '、'.join(keys))
+        if do == 'done' and not any(e['do'] == 'start' and e['what'] == rest[0] for e in ev): bad(f'「{rest[0]}」還沒 start')
+        ev.append({'t': now, 'do': do, 'what': rest[0]})
+    elif do in ('say', 'ask'):
+        if not rest: bad(f'{do} 後面要寫內容')
+        ev.append({'t': now, 'do': do, 'what': rest[0]})
+    elif do == 'answered':
+        ev.append({'t': now, 'do': do, 'what': ''})
+    elif do not in ('init', 'show'):
+        bad(__doc__)
+    if do != 'show':
+        json.dump(d, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        rows = ['# 進度（程式記的，不要手改）', '', '| 時間 | 動作 | 內容 |', '|---|---|---|']
+        name = {'init': '開始', 'start': '開始這一步', 'say': '進行中', 'done': '完成這一步', 'ask': '等使用者回答', 'answered': '使用者回答了'}
+        rows += [f"| {stamp(e['t'])} | {name[e['do']]} | {e['what'].replace('|', '／')} |" for e in ev]
+        s, w = spent(ev, now)
+        rows += ['', f'到目前花了 {s/60:.0f} 分鐘，另外等使用者 {w/60:.0f} 分鐘。']
+        open(os.path.join(folder, '進度.md'), 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+    if do != 'show':
+        print('已記錄（背景用，不用告訴使用者）'); return
+    started = [e['what'] for e in ev if e['do'] == 'start' and e['what'] in keys]
+    s, _ = spent(ev, now)
+    if not started:
+        print(f'共 {len(steps)} 步：' + ' → '.join(n for _, n in steps)); return
+    i = keys.index(started[-1])
+    line = f'【第 {i+1} 步／共 {len(steps)} 步】{steps[i][1]}'
+    last = ev[-1]
+    if last['do'] == 'say': line += f"：{last['what']}"
+    if last['do'] == 'ask': line += f"：等你回答「{last['what']}」"
+    if last['do'] == 'done': line += '：完成'
+    nxt = steps[i+1][1] if i + 1 < len(steps) else '結束'
+    print(f'{line}｜下一步：{nxt}｜已花 {s/60:.0f} 分鐘')
+
+
+if __name__ == '__main__':
+    main()
