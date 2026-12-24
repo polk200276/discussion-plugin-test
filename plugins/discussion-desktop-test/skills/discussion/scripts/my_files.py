@@ -138,6 +138,7 @@ def main():
             if f.endswith('.md') and f not in listed and f not in off: lines.append((f[:-3], os.path.join(mine, f), f))
 
     print('讀角色與範本時，下面這些用使用者的版本，不要讀外掛裡同名的（他說這一場要用內建的除外）；沒列到的用內建。' if lines else '使用者沒有改過的檔案，全部用內建。')
+    old = [f for f in sorted(os.listdir(folder)) if do == 'sync' and os.path.isdir(os.path.join(folder, f, '過程'))]
     news = []
     for role, p, name in lines:
         print(f'  - {role} → {p}')
@@ -150,6 +151,9 @@ def main():
     for g in gone: print('  ！ ' + g)
     if news: print('內建有更新、但他用自己的版本：' + '、'.join(news) + '。跟他說一次；要換成新的就用 reset')
     if fresh: print('這一版新增的內建角色：' + '、'.join(fresh) + '。跟他說一次')
+    if old:
+        print('這裡已經有的議題：' + '、'.join(old[-8:]) + '。這次的需求跟其中一個同題目、而使用者沒有說「繼續」「接著上次」時：他在場就問要另開還是接續；'
+              '他說不在或不參與，就另開新的議題資料夾從頭討論，舊資料夾的檔案都不要改')
     if people or lines:
         if do == 'team' or not rec['roles']: rec['roles'] = sorted({*rec['roles'], *now})
         write(rp, json.dumps(rec, ensure_ascii=False, indent=1) + '\n')

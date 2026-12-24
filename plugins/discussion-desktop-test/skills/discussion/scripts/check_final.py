@@ -90,6 +90,66 @@ def sections(md):
     return out
 
 
+def progress_of(folder):
+    """這一場的 進度.json（在 過程/、這一層或上一層）；沒有就回空的"""
+    up = os.path.dirname(os.path.abspath(folder))
+    p = next((x for x in (os.path.join(folder, '過程', '進度.json'), os.path.join(folder, '進度.json'), os.path.join(up, '進度.json')) if os.path.exists(x)), None)
+    return (os.path.dirname(p), json.loads(read(p))) if p else (folder, {})
+
+
+# 沒有給出做法的建議
+NO_ANSWER = r'先想好|再(?:評估|討論|研究|想想?|看看|決定)|看情況|由?你(?:自己)?決定'
+LEAN = r'先(?:用|做|選|照|以|從|找|放|寫|定成|設)|用「|採用|不做|不要|改成|拿掉|納入'
+
+
+def vague(s):
+    """建議裡看不到具體做法：叫人再想，或只列幾種來比較"""
+    return bool(re.search(NO_ANSWER + '|比較|評估', s) and not re.search(LEAN, s))
+
+
+def check_keys(folder):
+    """成敗關鍵：沒有答案就等於做了也沒用的事，一定要討論出一個可以照做的建議"""
+    proc, d = progress_of(folder)
+    if not d.get('ver'): return []  # 舊版開的議題
+    br = load('brief'); ks, out = br.keys(proc), br.check(proc, d)
+    if ks is None: return out + ['受理卡沒有「成敗關鍵」那一行（沒有就寫「成敗關鍵：無（原因）」，見 ref_triage.md）']
+    rec = ''.join(read(p) for p in (os.path.join(proc, '會議紀錄.md'), os.path.join(os.path.dirname(os.path.abspath(proc)), 'README.md')) if os.path.exists(p))
+    for n, q in ks.items():
+        m = re.search(r'【成敗關鍵\s*' + n + r'[｜|]建議】(.*?)(?=【|^#|\Z)', rec, re.M | re.S)
+        if not m:
+            out.append(f'成敗關鍵 {n}「{q[:24]}」沒有討論出建議—會議紀錄要有【成敗關鍵 {n}｜建議】（快速檢視寫在 README；格式見 ref_discussion_standard.md「二之一」）'); continue
+        for k in ('建議怎麼做', '第一步', '怎麼知道有沒有用', '還有誰不同意'):
+            v = re.search(re.escape(k) + r'[*]*[：:][*]*[ \t]*(\S.*)', m.group(1))
+            if not v: out.append(f'【成敗關鍵 {n}｜建議】沒有寫「{k}」')
+            elif k == '建議怎麼做' and vague(v.group(1)): out.append(f'【成敗關鍵 {n}｜建議】只叫人再想或再比較，不是做法：「{v.group(1)[:40]}」—請角色選一個，寫成可以直接照做的')
+    first = next((read(p) for p in (os.path.join(folder, '先看這份.md'), os.path.join(os.path.dirname(os.path.abspath(proc)), '先看這份.md')) if os.path.exists(p)), '')
+    if ks and first and not re.search(r'^[-*\s]*成敗關鍵[*]*[：:][*]*[ \t]*[^\s<無]', first, re.M):
+        out.append('先看這份.md「解決方案」沒有寫「成敗關鍵」（這件事是什麼、團隊建議怎麼做）')
+    todo = next((b for h, b in sections(first) if '還要你決定' in h), '')
+    i = cols_of(todo)('建議')
+    for r in table_rows(todo):
+        c = split(r)
+        if vague(cell(c, i)): out.append(f'先看這份.md「還要你決定的」：「{c[0][:20]}」的建議不是具體做法：「{cell(c, i)[:40]}」—寫傾向哪一種、為什麼；要問專業的人就寫先照哪一種準備、問誰')
+    return out
+
+
+def check_scope(folder, rec):
+    """範圍在第一關定好之後不能自己變大；每一輪都要檢查有沒有越談越多"""
+    proc, d = progress_of(folder)
+    if not d.get('ver'): return [], []
+    out, warn, now = [], [], load('brief').scope(proc)[0]
+    if d.get('scope') is None: out.append('進度沒有「第一關」完成的紀錄，範圍沒有鎖定—第一關確認範圍後要跑 done 第一關')
+    elif flat(d['scope']) != flat(now) and not re.search(r'【使用者決定[｜|]改範圍】', rec):
+        out.append('受理卡「這次的範圍」在第一關之後被改過，但沒有【使用者決定｜改範圍】—只有使用者能改範圍；改回來，多出來的記進範圍外清單')
+    rounds = sorted({int(n) for n in re.findall(r'【第\s*(\d+)\s*輪[｜|]', rec)})
+    for n in rounds:
+        if n > 1 and not re.search(r'【範圍檢查[｜|]第\s*' + str(n) + r'\s*輪】\s*\S', rec):
+            out.append(f'第 {n} 輪沒有【範圍檢查｜第 {n} 輪】—整理完要寫這一輪多了哪些做法、各自為了範圍第幾項、哪些移到範圍外')
+    most = load('progress').ROUNDS.get(d.get('level'), 9)
+    if rounds and max(rounds) > most: warn.append(f'討論了 {max(rounds)} 輪，這種規模最多 {most} 輪—看一下後面幾輪是不是在加東西')
+    return out, warn
+
+
 def check_first(folder):
     """先看這份.md：解決方案放最前面、待決定、三題、下一步看哪份、AI 標示。格式見 references/ref_first_page.md"""
     p = os.path.join(folder, '先看這份.md')
@@ -340,7 +400,7 @@ def main():
     a = ap.parse_args()
     if a.first_only:
         if not os.path.isdir(a.folder): print('找不到資料夾'); sys.exit(2)
-        out = check_first(a.folder)
+        out = check_first(a.folder) + check_keys(a.folder)
         print('先看這份.md 檢查')
         for f in out: print('  ✗ 不通過｜' + f)
         if not out: print('  ✓ 通過')
@@ -349,6 +409,10 @@ def main():
         print('找不到討論資料夾或 PRD 檔'); sys.exit(2)
 
     fails, warns, later = [], [], {}
+
+    top = os.path.dirname(os.path.abspath(a.folder)) if os.path.basename(os.path.abspath(a.folder)) == '過程' else a.folder
+    left = [f for x in {top, a.folder} for f in sorted(os.listdir(x)) if f.endswith('.py')]
+    if left: fails.append(f'議題資料夾裡有暫用的程式：{"、".join(left)}—是你這一場自己寫的就刪掉；使用者放的不要動，問他要放哪裡')
 
     # 1. 產物齊全
     need = (SMALL if a.small else FULL) + (REQUESTER if a.requester else [])
@@ -395,7 +459,7 @@ def main():
     if os.path.exists(p):
         ends = re.findall(r'^\W*結論[：:]\s*(.*)$', read(p), re.M)
         if not ends or not ends[-1].startswith('通過'):
-            fails.append('稽核報告最後一個結論不是「通過」（照 ref_audit.md 處理；複查次數用完還有問題，就維持草稿，不要改寫結論）')
+            fails.append('稽核報告最後一個結論不是「通過」（照 ref_audit.md 處理；改完要請同一個稽核再看那幾項，不能改完就算；複查完還有問題，就維持草稿，不要改寫結論）')
     p = os.path.join(a.folder, '決策摘要.md')
     if not a.before_signoff and os.path.exists(p):
         t = read(p)
@@ -446,10 +510,12 @@ def main():
 
     if os.path.exists(rec):
         fails += check_talk(read(rec))
+        f, w = check_scope(a.folder, read(rec)); fails += f; warns += w
     fails += check_order(a.folder)
     if not a.before_signoff:
         up = os.path.dirname(os.path.abspath(a.folder))
         fails += check_first(up if os.path.exists(os.path.join(up, '先看這份.md')) else a.folder)
+    fails += check_keys(a.folder)
 
     # 3d. 範圍外清單：每一列都要有第三者判斷；簽核後，「建議納入」的列要有使用者決定
     p = os.path.join(a.folder, '範圍外清單.md')
@@ -564,7 +630,8 @@ def main():
 
     # 狀態由程式決定並寫進檔案：有不通過、還沒簽核、有規則等使用者決定才成立，都是草稿
     signed = not a.before_signoff and not any('使用者簽核' in f for f in fails) and os.path.exists(os.path.join(a.folder, '決策摘要.md'))
-    why = ([f'檢查有 {len(fails)} 項沒通過'] if fails else []) + ([] if signed else ['還沒簽核']) \
+    n_bad = sum('使用者簽核' not in f for f in fails)  # 只差簽核不算檢查沒過
+    why = ([f'檢查有 {n_bad} 項沒通過'] if n_bad else []) + ([] if signed else ['還沒簽核']) \
         + ([f'有 {len(holds)} 件事要你決定，相關的做法才成立'] if holds else [])
     line = '> 狀態：' + ('草稿，先不要交給工程師（' + '；'.join(why) + '）' if why else
                          '定稿' + (f'（開發前還要先確認 {n_confirm} 件事，見文末）' if n_confirm else ''))
