@@ -97,6 +97,8 @@
 - **桌面版**：打開「自動同步」後會自己檢查新版，但可能要等一段時間。想馬上更新，就到市集按「檢查更新」，再到外掛頁面按「更新」。
 - **Claude Code**：輸入 `/plugin` → Marketplaces → `discussion-test` → 打開 auto-update。
 
+每個版本改了什麼，見[更新紀錄](CHANGELOG.md)。
+
 **更新不會蓋掉你的設定。** 你改過的角色和公司背景存在你自己的資料夾，會以你的為準；沒改過的角色和討論流程會跟著新版走。想用原本的角色，說「這場用內建的客服」就好。
 
 ## 你的資料
@@ -130,7 +132,10 @@
 <summary>維護者：發新版</summary>
 
 1. 改 `plugins/discussion-desktop-test/` 的內容。
-2. 改 `plugins/discussion-desktop-test/.claude-plugin/plugin.json` 的版號。**沒改版號，使用者收不到。**
-3. `claude plugin validate .` 通過後推上 `main`。
+2. 改 `plugin.json` 和外掛 README 標題的版號。**沒改版號，使用者收不到。**
+3. 在 `CHANGELOG.md` 寫這版改了什麼。
+4. 跑本機的發版程式：檢查、存檔並標記版本，確認後才推送。
+
+已發布的版本標記不移動、不刪除。
 
 </details>
