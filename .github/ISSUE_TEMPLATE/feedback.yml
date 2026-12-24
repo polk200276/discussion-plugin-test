@@ -1,0 +1,43 @@
+name: 使用回饋
+description: 遇到問題、覺得哪裡難用，或有想要的功能，都寫在這裡
+title: "[回饋] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **這裡是公開的，任何人都看得到。** 請不要貼公司的需求內容、姓名、客戶資料或還沒公開的事；附截圖前也請先遮掉。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 你想說的是
+      options:
+        - 遇到問題，做不下去
+        - 可以用，但有地方難懂或不順
+        - 討論出來的結果不合用
+        - 想要的功能或角色
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事，或你想要什麼
+      description: 用平常講話的方式寫就好。遇到問題的話，寫你做了什麼、看到什麼、原本以為會怎樣。
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 你在哪裡用
+      options:
+        - Claude 桌面版（Cowork）
+        - Claude Code
+        - 還沒裝成功
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本（選填）
+      description: 在外掛頁面看得到，例如 0.3.3。不知道可以不填。
