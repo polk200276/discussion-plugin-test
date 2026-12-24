@@ -1,6 +1,6 @@
 # BU 設定範本（行銷、業務用）
 
-> 每個 BU（事業單位或品牌）複製這份成 `persona_bu_<代號>.md`，填完登記到 `personas.md`。搭配 `persona_marketing.md`（行銷共用基底）或 `persona_sales.md`（業務共用基底）使用：給 agent 的內容＝基底第一部分＋本檔「BU 共通背景」＋本檔對應角色段。
+> 每個 BU（事業單位或品牌）複製這份成設定資料夾的 `我的資料/persona_bu_<代號>.md`，填完登記到 `我的團隊.md`。搭配 `persona_marketing.md`（行銷共用基底）或 `persona_sales.md`（業務共用基底）使用：給 agent 的內容＝基底第一部分＋本檔「BU 共通背景」＋本檔對應角色段。
 > 各 BU 的行銷、業務獨立作業；一份檔只描述一個 BU。填好的範例見 `persona_bu_example.md`。
 
 ## BU 共通背景（給 agent）

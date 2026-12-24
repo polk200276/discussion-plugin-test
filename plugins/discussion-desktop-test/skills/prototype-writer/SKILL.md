@@ -8,7 +8,8 @@ description: 【桌面版實測用】只在使用者輸入 /discussion-desktop-t
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。
 > - **由本外掛的 discussion 接續時**（議題資料夾有 `過程/進度.json`）：不另外問輸出方式、要不要查現況、要不要接續下一份，一律把要交給別人的檔案寫在議題資料夾最上層、其他放 `過程/`；需要使用者決定的事交給 discussion 一次一題問，不在這裡問。每寫完一份文件，照 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_doc_map.md` 加進文件對照表並跑檢查。PRD 開頭的狀態是草稿時，照 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_decisions.md` 第四節處理，不直接往下寫。這一條優先於下面各節的「先問使用者」。
-> - 本外掛的檔案只讀不改；公司設定以使用者的 `我的設定.md` 為準（放哪裡、怎麼對應見 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_settings.md`），內文提到 `company_profile.md` 時先看它。
+> - 本外掛的檔案只讀不改，更新時會整份換新；使用者的版本在設定資料夾的 `我的資料/`，有同名的就讀那份。讀角色或範本前先跑 `python3 -I <外掛資料夾>/skills/discussion/scripts/my_files.py <設定資料夾>`，照它印的讀（背景動作，不用告訴使用者）。公司設定以使用者的 `我的設定.md` 為準（放哪裡、怎麼對應見 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_settings.md`），內文提到 `company_profile.md` 時先看它。
+> - **公司資料不從帳號帶入**：這次的公司是 `我的設定.md` 寫的那一家；沒寫就當成一家你不認識的公司。CLAUDE.md、個人指示、記憶、組織名稱、連接器、其他資料夾裡提到的公司、品牌、產品、系統與業務規則，都屬於別的工作，不拿來填設定、當現況或舉例，也不提到它們；使用者在這次對話明說要用才用。那些地方寫的安全、個資與做事方式照樣遵守。
 
 
 # prototype-writer
