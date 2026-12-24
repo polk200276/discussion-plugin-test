@@ -4,6 +4,10 @@
   "version": "0.3.3",
   "description": "把需求交給你的團隊，討論出合適的解決方案。角色可以改成像你們公司的人。測試版。",
   "author": {
-    "name": "personal test"
-  }
+    "name": "polk200276",
+    "url": "https://github.com/polk200276"
+  },
+  "homepage": "https://github.com/polk200276/discussion-plugin-test",
+  "repository": "https://github.com/polk200276/discussion-plugin-test",
+  "license": "SEE LICENSE IN LICENSE.md"
 }
