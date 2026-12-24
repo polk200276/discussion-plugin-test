@@ -1,14 +1,14 @@
 # 需求討論外掛（測試版市集）
 
-只給自己測試用，還沒定授權，請不要轉傳。
+還在測試，內容和名稱都可能改。這個 repo 公開只是為了方便安裝與自動更新；還沒有定授權，未經同意請不要複製、修改或轉發。
 
 ## 安裝一次，之後自動更新
 
 **桌面版（Cowork）**
 1. 先移除之前用上傳檔案裝的同名外掛。
-2. 自訂（Customize）→ Plugins → Add marketplace，貼上 `polk200276/discussion-plugin-test`。
-3. 這是私人 repo，畫面會請你連接 GitHub，並讓 Claude 讀取這個 repo。只勾這一個就好。
-4. 安裝 `discussion-desktop-test`，再打開這個市集的「Sync automatically」。
+2. 自訂（Customize）→ Plugins → 新增市集，貼上 `polk200276/discussion-plugin-test`。
+3. 打開「自動同步」，按「同步」。
+4. 安裝 `discussion-desktop-test`。
 
 **Claude Code**
 1. `/plugin marketplace add polk200276/discussion-plugin-test`
