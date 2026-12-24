@@ -1,6 +1,6 @@
 {
   "name": "discussion-desktop-test",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "桌面版實測用，只給自己用。開會前讓 AI 角色先挑毛病，告訴你可能被問倒的三題；角色可以改成像你們公司的人。",
   "author": {
     "name": "personal test"

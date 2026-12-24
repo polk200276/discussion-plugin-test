@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
 """定稿前檢查：討論產物齊不齊、PRD 有沒有違反寫法規則。有任何「不通過」就不能定稿。
+檢查完會自動把「狀態：草稿／定稿」寫進 PRD 與 先看這份.md 開頭，並記進 進度.json；狀態不要手改。
 
 用法（每場跑兩次）：
   第一次・簽核前：python3 -I check_final.py <討論資料夾> --prd <PRD 檔> --before-signoff [--small] [--requester]
       不要求決策摘要；通過後才寫決策摘要、請使用者簽核
   第二次・定稿前：python3 -I check_final.py <討論資料夾> --prd <PRD 檔> [--small] [--requester]
-      全部檢查，含決策摘要存在、有「值不值得做」「影響與配套」、已簽核、範圍外清單「建議納入」的項目有使用者決定
+      全部檢查，含決策摘要存在、有「值不值得做」「影響與配套」、已簽核、使用者的決定都有他的回答當依據
       （不帶參數就是這種，避免漏帶參數就放行）
     --before-signoff  簽核前模式
     --small           小議題（只檢查小議題必備的產物）
     --requester       這場有需求者（代言），另外檢查交回清單與定稿驗收
     --first-only      只檢查「先看這份.md」（快速檢視用，第一個參數給議題資料夾，不用 --prd）
-  結束碼：0＝通過；1＝有不通過項目；2＝參數錯誤
+  結束碼：0＝通過（看印出的狀態，可能還是草稿：有事等使用者決定）；1＝有不通過項目；2＝參數錯誤
 """
-import argparse, json, os, re, sys
+import argparse, hashlib, importlib.util, json, os, re, sys, time
+
+sys.dont_write_bytecode = True
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(os.path.dirname(os.path.abspath(__file__)), name + '.py'))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
 
 # 底線、條件、方案的覆核都記在「追蹤表.md」；討論規則寫在會議紀錄開頭；投票紀錄有投票才開；
 # 指標寫在決策摘要最後一段；範圍外的事記在「範圍外清單.md」，收尾由第三者篩選、使用者簽核時看一次
@@ -34,7 +43,7 @@ PHASES = r'(?<!不)分階段|(?<!不分)第[一二三四1-4]階段|階段[一二
 # 營收決定（只能出現在「期待」段落）
 REVENUE = r'不扣款|暫停扣款|免扣|退款|退費|補償|折讓|免費延長|延長權益|贈送'
 # 營收字眼可以出現的段落：只有「各方的期待」這一類（「期待做法／期望做法」不算，照樣檢查）
-EXPECT_SECTIONS = r'的期待|各方期待|在意的'
+EXPECT_SECTIONS = r'的期待|各方期待|在意的|開發前要先確認'
 # 定稿時不能殘留的標記
 LEFTOVER = r'【新增】|【主持人補充】'
 # PRD 一定要有的段落（標題含這些字）
@@ -103,17 +112,177 @@ def check_first(folder):
         src += ''.join(read(os.path.join(root, f)) for f in files if f in ('README.md', '會議紀錄.md'))
     up = os.path.join(os.path.dirname(os.path.abspath(folder)), 'README.md')
     if os.path.basename(os.path.abspath(folder)).startswith('討論') and os.path.exists(up): src += read(up)
-    flat = lambda s: re.sub(r'[\s「」『』*`]', '', s)
     quoted = [l for _, b in qs for l in b.splitlines() if '為什麼會被問' in l]
     for l in quoted:
         for q in re.findall(r'「((?:[^「」]|「[^」]*」)+)」', l):
             for part in re.split(r'…+|\.\.\.', q):
                 if len(flat(part)) >= 8 and flat(part).rstrip('。，！？') not in flat(src):
                     out.append(f'先看這份.md 引的這句原話，在紀錄裡找不到：「{part[:40]}」—照抄原話，或不要加引號')
+    todo = '\n'.join(b for h, b in secs if '還要你決定' in h)
+    if table_rows(todo) and cols_of(todo)('建議') is None:
+        out.append('先看這份.md「還要你決定的」沒有「我的建議」這一欄')
     for k in ('還要你決定', '要看更多'):
         if not any(k in h for h, _ in secs):
             out.append(f'先看這份.md 沒有「{k}」這一段')
     return out
+
+
+def cols_of(text):
+    head = next((l for l in text.splitlines() if l.strip().startswith('|')), '')
+    names = [c.strip() for c in head.strip().strip('|').split('|')]
+    return lambda k: next((i for i, c in enumerate(names) if k in c), None)
+
+
+def split(row):
+    return [c.strip() for c in re.split(r'(?<!\\)\|', row.strip().strip('|'))]
+
+
+def cell(cells, i):
+    return cells[i] if i is not None and i < len(cells) else ''
+
+
+flat = lambda s: re.sub(r'[\s「」『』*`>]', '', s)
+key = lambda s: re.sub(r'(?<!\d)0+(?=\d)', '', s).upper()
+# 只表示同意、沒有說出要不要的回答，不能記成「不納入」
+BARE_YES = r'(?:使用者)?(?:回答)?[：:]?(?:我)?(?:都)?(?:同意|好的?|可以|沒問題|嗯|對|是|OK|ok|簽核)[。.！!]*'
+
+
+def check_decisions(folder, summary):
+    """範圍外清單的使用者決定，要有他回答過的紀錄；沒回答的寫「還沒決定」，而且列進決策摘要"""
+    p = os.path.join(folder, '範圍外清單.md')
+    if not os.path.exists(p): return []
+    t, out = read(p), []
+    col = cols_of(t); i_judge, i_dec = col('第三者判斷'), col('使用者決定')
+    rec = read(os.path.join(folder, '會議紀錄.md')) if os.path.exists(os.path.join(folder, '會議紀錄.md')) else ''
+    said = {}
+    for block in re.split(r'(?=【)', rec):
+        if not re.match(r'【使用者決定[｜|]逐項】', block): continue
+        for row in table_rows(block):
+            c = split(row)
+            if len(c) >= 4:
+                for x in re.findall(r'O-\d+', c[0], re.I): said[key(x)] = c
+    pend = '\n'.join(b for h, b in sections(summary) if '還沒決定' in h)
+    for row in table_rows(t):
+        c = split(row); no, judge, dec = c[0], cell(c, i_judge), cell(c, i_dec)
+        if dec in ('', '—', '-'):
+            if '建議納入' in judge: out.append(f'範圍外清單 {no} 建議納入，但「使用者決定」是空的（沒回答就寫「還沒決定」，不要替他決定）')
+            continue
+        if dec.startswith('還沒決定'):
+            if key(no) not in key(pend): out.append(f'範圍外清單 {no} 還沒決定，但決策摘要「還沒決定的事」沒有列（在那一項後面註明 {no}）')
+            continue
+        s = said.get(key(no))
+        if not s:
+            out.append(f'範圍外清單 {no} 記成「{dec[:16]}」，但會議紀錄的【使用者決定｜逐項】沒有他的回答—沒回答就寫「還沒決定」')
+        elif not flat(s[2]):
+            out.append(f'【使用者決定｜逐項】{no} 沒有照抄使用者的回答')
+        elif re.match(r'不納入|另開議題', dec) and re.fullmatch(BARE_YES, flat(s[2])):
+            out.append(f'範圍外清單 {no}：使用者只回「{s[2][:12]}」，不能記成「{dec[:12]}」—改成「還沒決定」')
+        elif flat(s[3])[:2] != flat(dec)[:2]:
+            out.append(f'範圍外清單 {no} 記成「{dec[:12]}」，跟【使用者決定｜逐項】記的「{s[3][:12]}」不一樣')
+    return out
+
+
+def check_same(first, summary):
+    """先看這份.md「還要你決定的」跟決策摘要「還沒決定的事」要是同一批"""
+    a = '\n'.join(b for h, b in sections(first) if '還要你決定' in h)
+    b = '\n'.join(b for h, b in sections(summary) if '還沒決定' in h)
+    things = [split(r)[0] for r in table_rows(a)]
+    left = [l for l in b.splitlines() if re.match(r'\s*(?:[-*]|\d+\.)\s', l) and not re.match(r'\s*[-*]?\s*無', l)]
+    out = [f'「{x[:30]}」在 先看這份.md 還要你決定，決策摘要「還沒決定的事」卻沒有（兩邊的事情名稱要一樣）' for x in things if flat(x) not in flat(b)]
+    if len(left) > len(things):
+        out.append(f'決策摘要「還沒決定的事」有 {len(left)} 件，先看這份.md 只列 {len(things)} 件—兩份要一樣')
+    return out
+
+
+def check_kept(folder, prd):
+    """角色在審閱時要求寫進去的句子，定稿時要還在"""
+    p = os.path.join(folder, '審閱紀錄.md')
+    if not os.path.exists(p): return []
+    t, out = read(p), []
+    secs = sections(t)
+    kept = [b for h, b in secs if '必須留著的句子' in h]
+    rows = [split(x) for b in kept for x in table_rows(b)]
+    who_no = {split(l)[0] for h, b in secs if '必須留著的句子' not in h for l in table_rows(b) if '不同意' in l}
+    for w in sorted(who_no):
+        if not any(w in c[0] for c in rows):
+            out.append(f'審閱紀錄：{w}不同意過，但「必須留著的句子」沒有列照{w}的意見改成哪一句')
+    for c in rows:
+        s, gone = cell(c, 1), cell(c, 2)
+        if flat(s) and flat(s) not in flat(prd) and '本人同意' not in gone:
+            out.append(f'{c[0]}在審閱時要求的這句話，PRD 裡不見了：「{s[:40]}」—補回去，或先給{c[0]}看過、同意拿掉（寫「本人同意拿掉：理由」）')
+    return out
+
+
+def check_confirm(folder, prd):
+    """還沒有真人確認、程式碼也查不到的事，PRD 要有「開發前要先確認」"""
+    body = '\n'.join(b for h, b in sections(prd) if '開發前要先確認' in h)
+    n, need = len(table_rows(body)), []
+    p = os.path.join(folder, '追蹤表.md'); out = []
+    if os.path.exists(p):
+        t = read(p); col = cols_of(t)
+        for row in table_rows(t):
+            c = split(row); kind, dec, at = cell(c, col('類型')), cell(c, col('使用者決定')), cell(c, col('寫進'))
+            if '既有規則' in kind and '不在場' in dec and not re.search('不寫進|不進', at):
+                out.append(f'追蹤表 {c[0]} 會改到既有做法，使用者不在場、還沒答，不能寫進 PRD')
+            if '待真人決策' in kind and re.search('AI 討論的方案|照建議|照 ?AI', dec):
+                need.append(c[0])
+                if '開發前要先確認' not in at: out.append(f'追蹤表 {c[0]} 照 AI 的方案先做、還沒有真人確認，要列進 PRD「開發前要先確認」，並寫在「寫進 PRD 的位置」')
+    p = os.path.join(folder, '工程確認清單.md')
+    if os.path.exists(p): need += table_rows(read(p))
+    if need and not n:
+        out.append(f'有 {len(need)} 件還沒確認的事（待真人決策、工程確認清單），但 PRD 沒有「開發前要先確認」的表')
+    return out, n
+
+
+def print_of(prd):
+    """PRD 內容的指紋；狀態那一行、版本號、空白不算"""
+    t = '\n'.join(l for l in prd.splitlines() if not l.startswith('> 狀態：'))
+    return hashlib.sha256(re.sub(r'版本\s*v?[\d.]+|\s', '', t).encode()).hexdigest()[:12]
+
+
+def check_since(folder, prd, seen, before_signoff):
+    """稽核、簽核之後 PRD 又改過，就不算數；項目也不能靠刪掉或改類型來過檢查。seen 存在 進度.json"""
+    out, now = [], print_of(prd)
+    get = lambda f: read(os.path.join(folder, f)) if os.path.exists(os.path.join(folder, f)) else ''
+    ends = re.findall(r'^\W*結論[：:]\s*(.*)$', get('稽核報告.md'), re.M)
+    if ends and ends[-1].startswith('通過'):
+        if seen.get('audit', [0])[0] != len(ends): seen['audit'] = [len(ends), now]
+        said, cur = re.search(r'PRD\s*v([\d.]*\d)', ends[-1]), re.search(r'版本\s*v?([\d.]*\d)', prd)
+        if seen['audit'][1] != now or (said and cur and said.group(1) != cur.group(1)):
+            out.append('稽核通過之後 PRD 又改過，現在這一版沒有人查過—請同一個稽核 agent 只看差異再查一次，把回覆與新的「結論：」接在 稽核報告.md 最後（這種複查不算次數）')
+    sign = re.search(r'使用者簽核[：:][ \t]*(\S.*)', get('決策摘要.md'))
+    if sign and not before_signoff:
+        n = len(re.findall('【使用者決定[｜|]簽核】', get('會議紀錄.md')))
+        key = f'#{n}' if n else sign.group(1).strip()  # 只改簽核欄的字不算重新簽過
+        if seen.get('sign', [''])[0] != key: seen['sign'] = [key, now]
+        if seen['sign'][1] != now:
+            out.append('使用者簽核之後 PRD 又改過，現在這一版他還沒同意—改完、稽核過之後再問一次「這個版本可以嗎？」，會議紀錄再記一段【使用者決定｜簽核】')
+    # 待決的項目不能刪掉或換類型
+    kinds, track = {}, get('追蹤表.md')
+    head = split(next((l for l in track.splitlines() if l.strip().startswith('|')), ''))
+    col = lambda k: next((i for i, c in enumerate(head) if c.startswith(k)), None)
+    for r in table_rows(track):
+        c = split(r); kinds[c[0]] = (cell(c, col('類型')), cell(c, col('使用者決定')))
+    for no in seen.get('wait', []):
+        kind, dec = kinds.get(no, ('', ''))
+        if '待真人決策' not in kind and dec in ('', '—', '-'):
+            out.append(f'追蹤表 {no} 本來是「待真人決策」，使用者還沒回答就被改類型或刪掉了—改回來，使用者決定寫「之後再決定」或「還沒決定」')
+    seen['wait'] = sorted({*seen.get('wait', []), *(n for n, (k, _) in kinds.items() if '待真人決策' in k)})
+    outs = [split(r)[0] for r in table_rows(get('範圍外清單.md'))]
+    for no in seen.get('out', []):
+        if no not in outs and no not in track:
+            out.append(f'範圍外清單 {no} 不見了—移到追蹤表的，在那一列的內容後面註明「（原 {no}）」，類型用「待真人決策」；不要直接刪掉')
+    seen['out'] = sorted({*seen.get('out', []), *outs})
+    return out
+
+
+def set_status(path, line):
+    """把狀態寫在檔案開頭（標題下一行），由程式寫，不由 AI 填"""
+    ls = read(path).splitlines()
+    ls = [l for l in ls if not l.startswith('> 狀態：')]
+    at = next((i + 1 for i, l in enumerate(ls) if l.startswith('# ')), 0)
+    ls.insert(at, line)
+    with open(path, 'w', encoding='utf-8') as f: f.write('\n'.join(ls) + '\n')
 
 
 def check_talk(rec):
@@ -169,7 +338,7 @@ def main():
     if not a.prd or not os.path.isdir(a.folder) or not os.path.isfile(a.prd):
         print('找不到討論資料夾或 PRD 檔'); sys.exit(2)
 
-    fails, warns = [], []
+    fails, warns, later = [], [], {}
 
     # 1. 產物齊全
     need = (SMALL if a.small else FULL) + (REQUESTER if a.requester else [])
@@ -200,9 +369,11 @@ def main():
                 if i_type is not None and i_dec is not None and len(cells) > max(i_type, i_dec) \
                         and re.search('待真人決策|既有規則', cells[i_type]) and cells[i_dec] in ('', '—', '-', '待回覆'):
                     fails.append(f'{f} 有「{cells[i_type]}」的項目還沒問使用者（使用者決定欄是空的）：{r.strip()[:80]}')
-                if i_dec is not None and len(cells) > i_dec and '之後再決定' in cells[i_dec] \
+                if i_dec is not None and len(cells) > i_dec and re.search('之後再決定|還沒決定', cells[i_dec]) \
                         and not re.search('不寫進|不進', cells[-2]):
-                    fails.append(f'{f} 有「之後再決定」的項目寫進了 PRD（沒決定的不能寫成定案，只列在 先看這份.md「還要你決定的」）：{r.strip()[:80]}')
+                    if '開發前要先確認' not in cells[-2]:
+                        fails.append(f'{f} 有「之後再決定」的項目寫進了 PRD，但「開發前要先確認」沒有列—列進去並填在「寫進 PRD 的位置」，不要改類型、不要刪掉已經寫好的提醒：{r.strip()[:80]}')
+                    elif '期待做法' in cells[-2]: later[cells[0]] = (cells[3] if len(cells) > 3 else '', [])
             if f == '追蹤表.md' and i_type is not None:
                 n_rule = sum('既有規則' in r.split('|')[i_type + 1] for r in table_rows(t) if r.count('|') > i_type + 1)
                 n_prd = sum(bool(re.search(r'\|\s*改既有\s*\|', l)) for l in read(a.prd).splitlines())
@@ -212,14 +383,14 @@ def main():
     # 3. 稽核報告要寫「結論：通過」；決策摘要要有使用者簽核
     p = os.path.join(a.folder, '稽核報告.md')
     if os.path.exists(p):
-        t = read(p)
-        if not re.search(r'結論[：:]\s*通過', t):
-            fails.append('稽核報告的結論不是「通過」（有問題要先修 PRD 再請稽核重看）')
+        ends = re.findall(r'^\W*結論[：:]\s*(.*)$', read(p), re.M)
+        if not ends or not ends[-1].startswith('通過'):
+            fails.append('稽核報告最後一個結論不是「通過」（照 ref_audit.md 處理；複查次數用完還有問題，就維持草稿，不要改寫結論）')
     p = os.path.join(a.folder, '決策摘要.md')
     if not a.before_signoff and os.path.exists(p):
         t = read(p)
         m = re.search(r'使用者簽核[：:]\s*(.*)', t)
-        if not m or not m.group(1).strip() or re.search(r'待|未|＿|_', m.group(1)):
+        if not m or not m.group(1).strip() or re.search(r'待|未|還沒|＿|_', m.group(1)):
             fails.append('決策摘要還沒有使用者簽核（「使用者簽核：」後面要寫日期與「同意」或修改意見）')
 
     # 3b. 受理卡（議題資料夾＝討論資料夾的上一層，或討論資料夾本身）與決策摘要的「值不值得做」
@@ -249,12 +420,9 @@ def main():
             fails.append('決策摘要沒有「主持人提出、沒有角色反對的項目」這一段（照抄稽核報告；沒有就寫「無」）')
         for t, text in secs:
             if '還沒決定' in t:
-                left = [l for l in text.splitlines() if re.match(r'\s*[-*\d]', l)
-                        and not re.search(r'^\s*[-*]?\s*無|之後再決定', l)]
-                if left:
-                    fails.append(f'決策摘要「還沒決定的事」有 {len(left)} 項不是「之後再決定」—簽核前要問完')
-            elif re.search(SUMMARY_PENDING, t) and '決定過' not in t:
-                fails.append(f'決策摘要有待決章節「{t}」—要使用者決定的事在簽核前問完；使用者說之後再決定的，只能放在「還沒決定的事」')
+                continue
+            if re.search(SUMMARY_PENDING, t) and '決定過' not in t:
+                fails.append(f'決策摘要有待決章節「{t}」—只能放在「還沒決定的事」')
 
     # 3c. 開第 1 輪前，範圍、角色與候選做法要給使用者確認過
     rec = os.path.join(a.folder, '會議紀錄.md')
@@ -288,9 +456,34 @@ def main():
             judge = cells[i_judge]
             if not re.search(r'建議納入|記錄不處理', judge):
                 fails.append(f'範圍外清單有項目還沒有第三者判斷（建議納入／記錄不處理）：{r.strip()[:80]}')
-            elif not a.before_signoff and '建議納入' in judge and i_dec is not None and len(cells) > i_dec \
-                    and cells[i_dec] in ('', '—', '-'):
-                fails.append(f'範圍外清單有「建議納入」的項目還沒有使用者決定（簽核時要填納入／不納入／另開議題）：{r.strip()[:80]}')
+    up = os.path.dirname(os.path.abspath(a.folder))
+    p = os.path.join(a.folder, '決策摘要.md')
+    if not a.before_signoff and os.path.exists(p):
+        summary = read(p)
+        fails += check_decisions(a.folder, summary)
+        fp = next((x for x in (os.path.join(up, '先看這份.md'), os.path.join(a.folder, '先看這份.md')) if os.path.exists(x)), None)
+        if fp: fails += check_same(read(fp), summary)
+        rp = os.path.join(up, 'README.md')
+        if os.path.exists(rp) and re.search('等待簽核|待簽核|還沒簽核', read(rp)):
+            fails.append('README.md 還寫著等待簽核，簽核後要更新')
+
+    # 3e. 文件對照與「靠什麼成立」、角色要求的句子、開發前要先確認
+    docs = load('check_docs')
+    f2, w2, holds, _, _ = docs.run(up, a.folder)
+    fails += f2; warns += w2
+    for no, (what, judge, dec) in docs.out_of_scope(a.folder).items():
+        if '場景解決不了' in judge and no not in holds and not re.match('納入', dec) and '接受缺口' not in dec:
+            holds[no] = (what, [])
+    holds.update(later)  # 已經寫成做法、使用者說之後再決定的
+    # 不在場時先照建議走的範圍，他確認過才能定稿
+    if os.path.exists(rec):
+        ok = [l for l in read(rec).splitlines() if re.search(r'【使用者確認[｜|]範圍、角色與候選做法】', l)]
+        if ok and '不在場' in ok[-1]: holds = {'範圍': ('這次的範圍、角色與候選做法是先照建議走的，還沒有他的確認', []), **holds}
+    fails += check_kept(a.folder, read(a.prd))
+    f3, n_confirm = check_confirm(a.folder, read(a.prd)); fails += f3
+    p = os.path.join(a.folder, '追蹤表.md')
+    if os.path.exists(p) and not any('例外' in r for r in table_rows(read(p))):
+        warns.append('追蹤表沒有「例外」—角色第 1 輪講的例外情況要逐項登記，寫明做或不做，不然會漏')
 
     # 4. 需求者：定稿驗收與交回清單
     if a.requester:
@@ -355,13 +548,33 @@ def main():
         if n_src and n_rule and n_src * 3 < n_rule:
             warns.append(f'出處對照只有 {n_src} 條，PRD 約有 {n_rule} 條條列／表格列—確認每條規則都有出處')
 
+    pj = next((x for x in (os.path.join(a.folder, '進度.json'), os.path.join(up, '進度.json')) if os.path.exists(x)), None)
+    d = json.load(open(pj, encoding='utf-8')) if pj else {}
+    fails += check_since(a.folder, read(a.prd), d.setdefault('seen', {}), a.before_signoff)
+
+    # 狀態由程式決定並寫進檔案：有不通過、還沒簽核、有規則等使用者決定才成立，都是草稿
+    signed = not a.before_signoff and not any('使用者簽核' in f for f in fails) and os.path.exists(os.path.join(a.folder, '決策摘要.md'))
+    why = ([f'檢查有 {len(fails)} 項沒通過'] if fails else []) + ([] if signed else ['還沒簽核']) \
+        + ([f'有 {len(holds)} 件事要你決定，相關的做法才成立'] if holds else [])
+    line = '> 狀態：' + ('草稿，先不要交給工程師（' + '；'.join(why) + '）' if why else
+                         '定稿' + (f'（開發前還要先確認 {n_confirm} 件事，見文末）' if n_confirm else ''))
+    for x in (a.prd, os.path.join(up, '先看這份.md'), os.path.join(a.folder, '先看這份.md')):
+        if x.endswith('.md') and os.path.exists(x): set_status(x, line)
+    if not a.prd.endswith('.md'): warns.append(f'PRD 不是 .md，請把這行放到畫面最上面：{line[2:]}')
+    if pj:
+        d['events'].append({'t': time.time(), 'do': 'check', 'what': f'{"簽核前" if a.before_signoff else "定稿前"}：' + (f'{len(fails)} 項不通過' if fails else '通過')})
+        load('progress').save(os.path.dirname(pj), d, time.time())
+
     print(f'定稿前檢查（{"簽核前" if a.before_signoff else "定稿前・含簽核"}）：{a.prd}')
     for f in fails:
         print('  ✗ 不通過｜' + f)
     for w in warns:
         print('  △ 提醒｜' + w)
+    for no, (what, rs) in holds.items():
+        print(f'  ？ 先單獨問使用者｜{docs.show(no)} {what[:50]}' + (f'（第 {"、".join(rs)} 點要靠它才成立）' if rs else '' if no == '範圍' else '（已經寫進 PRD，他還沒說可以）' if no in later else '（不處理，場景解決不了）'))
     if not fails:
         print('  ✓ 全部通過' + ('（有提醒，請看過）' if warns else ''))
+    print('  ' + line[2:])
     sys.exit(1 if fails else 0)
 
 

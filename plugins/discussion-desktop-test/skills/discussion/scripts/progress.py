@@ -8,7 +8,7 @@
   progress.py <議題資料夾> ask "<問了什麼>"                停下來等使用者（等待時間不算進花費時間）
   progress.py <議題資料夾> answered                        使用者回答了
   progress.py <議題資料夾> show                            目前做到哪、花了多久（中斷後接續時先跑這個）
-結束碼：0＝成功；2＝用法不對
+紀錄放在 <議題資料夾>/過程/進度.json 與 進度.md。結束碼：0＝成功；2＝用法不對
 """
 import json, os, sys, time
 
@@ -28,6 +28,40 @@ def stamp(t):
     return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))
 
 
+def zone(t):
+    """雲端工作區的時鐘多半是 UTC，要寫清楚，不然會跟使用者的時間對不上"""
+    m = time.localtime(t).tm_gmtoff // 60
+    return f"UTC{'+' if m >= 0 else '-'}{abs(m) // 60}" + (f':{abs(m) % 60:02d}' if m % 60 else '')
+
+
+def place(folder):
+    """進度放在 過程/；給的就是 過程/ 或舊版放在最上層的，照舊"""
+    if os.path.basename(os.path.abspath(folder)) == '過程' or os.path.exists(os.path.join(folder, '進度.json')): return folder
+    return os.path.join(folder, '過程')
+
+
+# 做這幾步一定要花時間；開始和完成幾乎同時記，就是事後補的
+REAL_WORK = {'現況', '盲看', '討論', '第一輪', '收尾', '寫文件', '審閱', '稽核'}
+NAME = {'init': '開始', 'start': '開始這一步', 'say': '進行中', 'done': '完成這一步', 'ask': '等使用者回答', 'answered': '使用者回答了',
+        'check': '檢查腳本'}
+
+
+def save(folder, d, now):
+    ev = d['events']
+    json.dump(d, open(os.path.join(folder, '進度.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    rows = ['# 進度（程式記的，不要手改）', '', f'時間是這台電腦或雲端工作區的時鐘（{zone(now)}），跟你的時間不同時看「開始後」。', '',
+            '| 時間 | 開始後 | 動作 | 內容 |', '|---|---|---|---|']
+    begun = {}
+    for e in ev:
+        note = ''
+        if e['do'] == 'start': begun[e['what']] = e['t']
+        if e['do'] == 'done' and e['what'] in REAL_WORK and e['t'] - begun.get(e['what'], 0) < 3: note = '（補記，這一步的時間不準）'
+        rows.append(f"| {stamp(e['t'])} | {(e['t'] - ev[0]['t']) / 60:.0f} 分 | {NAME[e['do']]} | {e['what'].replace('|', '／')}{note} |")
+    s, w = spent(ev, now)
+    rows += ['', f'到目前花了 {s/60:.0f} 分鐘，另外等使用者 {w/60:.0f} 分鐘。']
+    open(os.path.join(folder, '進度.md'), 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+
+
 def spent(ev, until):
     """從第一筆到現在，扣掉等使用者的時間（秒）。"""
     if not ev: return 0, 0
@@ -41,7 +75,8 @@ def spent(ev, until):
 
 def main():
     if len(sys.argv) < 3 or not os.path.isdir(sys.argv[1]): bad(__doc__)
-    folder, do, rest = sys.argv[1], sys.argv[2], sys.argv[3:]
+    folder, do, rest = place(sys.argv[1]), sys.argv[2], sys.argv[3:]
+    os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, '進度.json')
     d = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'level': None, 'events': []}
     ev, now = d['events'], time.time()
@@ -64,14 +99,7 @@ def main():
     elif do not in ('init', 'show'):
         bad(__doc__)
     if do != 'show':
-        json.dump(d, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        rows = ['# 進度（程式記的，不要手改）', '', '| 時間 | 動作 | 內容 |', '|---|---|---|']
-        name = {'init': '開始', 'start': '開始這一步', 'say': '進行中', 'done': '完成這一步', 'ask': '等使用者回答', 'answered': '使用者回答了'}
-        rows += [f"| {stamp(e['t'])} | {name[e['do']]} | {e['what'].replace('|', '／')} |" for e in ev]
-        s, w = spent(ev, now)
-        rows += ['', f'到目前花了 {s/60:.0f} 分鐘，另外等使用者 {w/60:.0f} 分鐘。']
-        open(os.path.join(folder, '進度.md'), 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
-    if do != 'show':
+        save(folder, d, now)
         print('已記錄（背景用，不用告訴使用者）'); return
     started = [e['what'] for e in ev if e['do'] == 'start' and e['what'] in keys]
     s, _ = spent(ev, now)

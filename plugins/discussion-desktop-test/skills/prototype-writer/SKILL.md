@@ -7,7 +7,7 @@ description: 【桌面版實測用】只在使用者輸入 /discussion-desktop-t
 > - 外掛資料夾：`${CLAUDE_PLUGIN_ROOT}`。如果這裡顯示的不是一個完整路徑，就用這份 SKILL.md 的實際位置往上兩層。
 > - 其他檔案裡寫的 `<外掛資料夾>` 都換成上面這個路徑再執行。
 > - 內文提到 `/discussion`、`/issue-resolve`、`/prd-writer` 等 skill，一律用本外掛的版本，名稱是 `discussion-desktop-test:<名稱>`；`/PRD_v2` 對應 `discussion-desktop-test:prd-v2`。不要用同名的其他 skill。
-> - **由本外掛的 discussion 接續時**（議題資料夾有 `進度.json`）：不另外問輸出方式、要不要查現況、要不要接續下一份，一律把檔案寫進議題資料夾；需要使用者決定的事交給 discussion 一次一題問，不在這裡問。每寫完一份文件，照 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_doc_map.md` 加進文件對照表並跑檢查。這一條優先於下面各節的「先問使用者」。
+> - **由本外掛的 discussion 接續時**（議題資料夾有 `過程/進度.json`）：不另外問輸出方式、要不要查現況、要不要接續下一份，一律把要交給別人的檔案寫在議題資料夾最上層、其他放 `過程/`；需要使用者決定的事交給 discussion 一次一題問，不在這裡問。每寫完一份文件，照 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_doc_map.md` 加進文件對照表並跑檢查。PRD 開頭的狀態是草稿時，照 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_decisions.md` 第四節處理，不直接往下寫。這一條優先於下面各節的「先問使用者」。
 > - 本外掛的檔案只讀不改；公司設定以使用者的 `我的設定.md` 為準（放哪裡、怎麼對應見 `${CLAUDE_PLUGIN_ROOT}/skills/discussion/references/ref_settings.md`），內文提到 `company_profile.md` 時先看它。
 
 
